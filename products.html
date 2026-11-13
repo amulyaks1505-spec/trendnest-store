@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>All Products | TrendNest Store</title>
+  
+  <!-- Modern Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Top Announcement Bar -->
+  <aside class="announcement-bar" aria-label="Announcement">
+    🎉 Festive Season Sale: Get Free Delivery on all orders above ₹999! Use Code: <strong>FREESHIP</strong>
+  </aside>
+
+  <!-- Website Header & Navigation -->
+  <header class="site-header">
+    <div class="container">
+      <nav class="navbar">
+        <!-- Logo (Links back to Home) -->
+        <a href="index.html" class="brand-logo" id="brandLogo">
+          <div class="brand-icon">🛍️</div>
+          <span>Trend</span>Nest
+        </a>
+
+        <!-- Search Bar -->
+        <div class="search-container">
+          <span class="search-icon">🔍</span>
+          <input 
+            type="text" 
+            id="searchInput" 
+            class="search-input" 
+            placeholder="Search products by name or category..." 
+            autocomplete="off"
+          >
+          <button id="clearSearchBtn" class="clear-search-btn" title="Clear search">✕</button>
+        </div>
+
+        <!-- Navigation Links & Cart Button -->
+        <div class="nav-actions">
+          <a href="index.html" style="font-weight: 600; font-size: 0.95rem; color: var(--gray-600); margin-right: 6px;">🏠 Home</a>
+          
+          <!-- Firebase Auth Profile / Login Button -->
+          <div class="nav-auth-container" id="navAuthContainer">
+            <button class="auth-nav-btn" onclick="window.openAuthModal('login')">
+              <span>👤</span> Login / Sign Up
+            </button>
+          </div>
+
+          <button id="openCartBtn" class="cart-button" aria-label="View Cart">
+            <span>🛒 Cart</span>
+            <span id="cartCountBadge" class="cart-badge">0</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Products Page Banner / Header -->
+  <section style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); color: white; padding: 40px 0 35px; border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
+    <div class="container">
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="font-size: 0.85rem; color: #a5b4fc; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">
+          <a href="index.html" style="color: #c7d2fe; text-decoration: underline;">Home</a> / <span style="color: #ffffff;">Products Catalog</span>
+        </div>
+        <h1 id="categoryHeaderTitle" style="font-size: 2.2rem; font-weight: 800; margin-top: 4px;">
+          All Products
+        </h1>
+        <p style="color: #e0e7ff; font-size: 0.95rem; max-width: 600px;">
+          Browse our handpicked collection with verified customer reviews and prices in Indian Rupees (₹).
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Products Catalog Section -->
+  <main class="products-section" style="padding: 30px 0 60px;">
+    <div class="container">
+      
+      <!-- Category Filter Tabs -->
+      <div class="filter-tabs" id="filterTabs">
+        <button class="filter-btn active" data-filter="All">All Items</button>
+        <button class="filter-btn" data-filter="Electronics">🎧 Electronics</button>
+        <button class="filter-btn" data-filter="Clothing">👕 Clothing</button>
+        <button class="filter-btn" data-filter="Shoes">👟 Shoes</button>
+        <button class="filter-btn" data-filter="Accessories">🎒 Accessories</button>
+      </div>
+
+      <!-- Results Count -->
+      <div class="catalog-header">
+        <span class="results-count" id="resultsCount">Showing 12 products</span>
+      </div>
+
+      <!-- Dynamic Products Grid -->
+      <div class="products-grid" id="productsGrid">
+        <!-- Rendered by script.js -->
+      </div>
+    </div>
+  </main>
+
+  <!-- Shopping Cart Slide-out Drawer -->
+  <div class="cart-overlay" id="cartOverlay"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping Cart">
+    <div class="cart-header">
+      <h3><span>🛒</span> Your Cart (<span id="cartHeaderCount">0</span>)</h3>
+      <button class="cart-close-btn" id="closeCartBtn" title="Close cart">✕</button>
+    </div>
+
+    <!-- Scrollable list of items in cart -->
+    <div class="cart-items-container" id="cartItemsContainer">
+      <!-- Injected by script.js -->
+    </div>
+
+    <!-- Cart Footer with Pricing & Checkout -->
+    <div class="cart-footer">
+      <div class="cart-summary-line">
+        <span>Items Subtotal</span>
+        <span id="cartSubtotal">₹0</span>
+      </div>
+      <div class="cart-summary-line">
+        <span>Estimated Delivery</span>
+        <span id="cartShipping">₹0</span>
+      </div>
+      <div class="cart-summary-line total">
+        <span>Total Payable</span>
+        <span id="cartTotal">₹0</span>
+      </div>
+      <button class="checkout-btn" id="checkoutBtn">
+        Proceed to Checkout →
+      </button>
+    </div>
+  </aside>
+
+  <!-- Demo Checkout Success Modal -->
+  <div class="checkout-modal-overlay" id="checkoutModalOverlay">
+    <div class="checkout-modal">
+      <div class="modal-icon-success">✓</div>
+      <span class="demo-badge">🎉 Demo Checkout Simulation</span>
+      <h3>Order Placed Successfully!</h3>
+      <p>
+        Thank you for testing your store! Since this is a practice project, no real money was charged.
+      </p>
+      <button class="modal-close-btn" id="modalCloseBtn">Continue Shopping</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="brand-logo" style="color: white; margin-bottom: 14px;">
+            <div class="brand-icon">🛍️</div>
+            <span>Trend</span>Nest
+          </div>
+          <p>
+            Your favorite destination for modern fashion, premium footwear, reliable electronics, and daily essentials.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Categories</h4>
+          <ul>
+            <li><a href="products.html?category=Clothing">Clothing</a></li>
+            <li><a href="products.html?category=Shoes">Shoes & Sneakers</a></li>
+            <li><a href="products.html?category=Electronics">Electronics & Audio</a></li>
+            <li><a href="products.html?category=Accessories">Everyday Accessories</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Customer Care</h4>
+          <ul>
+            <li><a href="#">Track Your Order</a></li>
+            <li><a href="#">Shipping Policy</a></li>
+            <li><a href="#">Returns & Exchanges</a></li>
+            <li><a href="#">FAQ & Help Center</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Contact Information</h4>
+          <ul class="contact-info">
+            <li>📍 104 Tech Park Avenue, Bengaluru, Karnataka, India</li>
+            <li>📞 +91 98765 43210</li>
+            <li>✉️ support@trendnest-demo.com</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© 2026 TrendNest Store. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Firebase Modular v13.3.0 Auth & Database -->
+  <script type="module" src="firebase-config.js"></script>
+
+  <!-- Products Catalog Script -->
+  <script src="script.js"></script>
+</body>
+</html>

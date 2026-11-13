@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout | TrendNest Store</title>
+  
+  <!-- Modern Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Top Announcement Bar -->
+  <aside class="announcement-bar" aria-label="Announcement">
+    🔒 256-Bit Encrypted Secure Checkout | Fast Dispatch Across India
+  </aside>
+
+  <!-- Website Header -->
+  <header class="site-header">
+    <div class="container">
+      <nav class="navbar" style="height: 68px;">
+        <!-- Logo -->
+        <a href="index.html" class="brand-logo">
+          <div class="brand-icon">🛍️</div>
+          <span>Trend</span>Nest
+        </a>
+
+        <!-- Secure Badge, Auth Profile & Navigation Link -->
+        <div class="nav-actions">
+          <!-- Firebase Auth Profile / Login Button -->
+          <div class="nav-auth-container" id="navAuthContainer">
+            <button class="auth-nav-btn" onclick="window.openAuthModal('login')">
+              <span>👤</span> Login / Sign Up
+            </button>
+          </div>
+          <span style="display: flex; align-items: center; gap: 6px; font-size: 0.88rem; color: var(--accent); font-weight: 700; margin-left: 8px;">
+            <span>🛡️</span> Secure Checkout
+          </span>
+          <a href="products.html" style="font-weight: 600; font-size: 0.9rem; color: var(--gray-600); margin-left: 12px;">
+            ← Return to Shop
+          </a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Checkout Section -->
+  <main class="checkout-section">
+    <div class="container">
+
+      <!-- Breadcrumbs -->
+      <nav style="font-size: 0.85rem; color: var(--gray-600); margin-bottom: 24px;" aria-label="Breadcrumb">
+        <a href="index.html" style="color: var(--primary); text-decoration: underline;">Home</a>
+        <span style="margin: 0 6px;">/</span>
+        <a href="products.html" style="color: var(--primary); text-decoration: underline;">Products</a>
+        <span style="margin: 0 6px;">/</span>
+        <span style="color: var(--dark); font-weight: 600;">Checkout</span>
+      </nav>
+
+      <div class="checkout-grid">
+        
+        <!-- Left Column: Checkout Form -->
+        <div class="checkout-form-container">
+          <!-- User Status Banner (Firebase Auth) -->
+          <div id="checkoutUserBanner" style="background-color: var(--primary-light); border: 1px solid rgba(79, 70, 229, 0.2); border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; font-size: 0.88rem; color: var(--dark);">
+            <span>ℹ️</span>
+            <div>
+              Checking out as <strong>Guest</strong>. <a href="#" onclick="window.openAuthModal('login'); return false;" style="color: var(--primary); text-decoration: underline; font-weight: 600;">Log in or Sign up</a> to link this order to your account.
+            </div>
+          </div>
+
+          <form id="checkoutForm" onsubmit="handlePlaceOrder(event)">
+            
+            <!-- Step 1: Shipping Address -->
+            <div class="checkout-card">
+              <div class="checkout-card-header">
+                <span class="step-number">1</span>
+                <div>
+                  <h3>Shipping Address</h3>
+                  <p style="font-size: 0.85rem; color: var(--gray-600); margin-top: 2px;">
+                    Where should we deliver your order?
+                  </p>
+                </div>
+              </div>
+
+              <!-- Full Name -->
+              <div class="form-group">
+                <label for="fullName" class="form-label">
+                  Full Name <span class="required">*</span>
+                </label>
+                <input 
+                  type="text" 
+                  id="fullName" 
+                  class="form-control" 
+                  placeholder="e.g. Rahul Sharma" 
+                  required
+                >
+              </div>
+
+              <!-- Phone Number -->
+              <div class="form-group">
+                <label for="phoneNumber" class="form-label">
+                  Mobile Phone Number <span class="required">*</span>
+                </label>
+                <input 
+                  type="tel" 
+                  id="phoneNumber" 
+                  class="form-control" 
+                  placeholder="10-digit mobile number (e.g. 9876543210)" 
+                  pattern="[0-9]{10}" 
+                  maxlength="10"
+                  required
+                >
+              </div>
+
+              <!-- Street Address -->
+              <div class="form-group">
+                <label for="streetAddress" class="form-label">
+                  Street Address, Flat / House No. <span class="required">*</span>
+                </label>
+                <input 
+                  type="text" 
+                  id="streetAddress" 
+                  class="form-control" 
+                  placeholder="e.g. Flat 302, Green Valley Apartments, MG Road" 
+                  required
+                >
+              </div>
+
+              <!-- City and Pincode Row -->
+              <div class="form-row">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="cityName" class="form-label">
+                    City <span class="required">*</span>
+                  </label>
+                  <input 
+                    type="text" 
+                    id="cityName" 
+                    class="form-control" 
+                    placeholder="e.g. Bengaluru" 
+                    required
+                  >
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="pincode" class="form-label">
+                    Pincode (6 digits) <span class="required">*</span>
+                  </label>
+                  <input 
+                    type="text" 
+                    id="pincode" 
+                    class="form-control" 
+                    placeholder="e.g. 560001" 
+                    pattern="[0-9]{6}" 
+                    maxlength="6"
+                    required
+                  >
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2: Payment Method -->
+            <div class="checkout-card">
+              <div class="checkout-card-header">
+                <span class="step-number">2</span>
+                <div>
+                  <h3>Payment Method</h3>
+                  <p style="font-size: 0.85rem; color: var(--gray-600); margin-top: 2px;">
+                    Select your preferred payment option (Demo Simulation)
+                  </p>
+                </div>
+              </div>
+
+              <div class="payment-methods-grid">
+                
+                <!-- Option A: UPI -->
+                <label class="payment-method-card active" id="label-upi">
+                  <input 
+                    type="radio" 
+                    name="paymentMethod" 
+                    value="UPI (Google Pay / PhonePe / Paytm)" 
+                    checked 
+                    onchange="selectPaymentMethod('upi')"
+                  >
+                  <div class="payment-method-info">
+                    <div class="payment-method-title">UPI Instant Payment</div>
+                    <div class="payment-method-subtitle">Google Pay, PhonePe, Paytm, BHIM UPI</div>
+                  </div>
+                  <span class="payment-method-badge">⚡</span>
+                </label>
+
+                <!-- Option B: Cash on Delivery -->
+                <label class="payment-method-card" id="label-cod">
+                  <input 
+                    type="radio" 
+                    name="paymentMethod" 
+                    value="Cash on Delivery (COD)" 
+                    onchange="selectPaymentMethod('cod')"
+                  >
+                  <div class="payment-method-info">
+                    <div class="payment-method-title">Cash on Delivery (COD)</div>
+                    <div class="payment-method-subtitle">Pay with cash or UPI upon delivery at your doorstep</div>
+                  </div>
+                  <span class="payment-method-badge">💵</span>
+                </label>
+
+                <!-- Option C: Cards -->
+                <label class="payment-method-card" id="label-card">
+                  <input 
+                    type="radio" 
+                    name="paymentMethod" 
+                    value="Credit / Debit Card" 
+                    onchange="selectPaymentMethod('card')"
+                  >
+                  <div class="payment-method-info">
+                    <div class="payment-method-title">Credit or Debit Card</div>
+                    <div class="payment-method-subtitle">Visa, MasterCard, RuPay, Maestro</div>
+                  </div>
+                  <span class="payment-method-badge">💳</span>
+                </label>
+              </div>
+
+              <div style="background-color: var(--primary-light); border-radius: var(--radius-sm); padding: 12px 16px; margin-top: 18px; display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 1.2rem;">💡</span>
+                <span style="font-size: 0.82rem; color: var(--primary); font-weight: 500;">
+                  <strong>Beginner Practice Store:</strong> This is a simulation. No real money or bank credentials will ever be requested.
+                </span>
+              </div>
+            </div>
+
+            <!-- Submit Button (Hidden trigger for HTML5 validation) -->
+            <button type="submit" id="hiddenFormSubmitBtn" style="display: none;"></button>
+          </form>
+        </div>
+
+        <!-- Right Column: Order Summary from localStorage -->
+        <aside class="checkout-summary-container">
+          <div class="order-summary-box">
+            <h3>Order Summary (<span id="summaryItemCount">0</span>)</h3>
+
+            <!-- List of items loaded from localStorage -->
+            <div class="order-summary-items" id="summaryItemsList">
+              <!-- Rendered dynamically -->
+            </div>
+
+            <!-- Pricing Breakdown -->
+            <div class="summary-line">
+              <span>Items Subtotal</span>
+              <span id="summarySubtotal">₹0</span>
+            </div>
+
+            <div class="summary-line">
+              <span>Delivery Fee</span>
+              <span id="summaryShipping">₹0</span>
+            </div>
+
+            <div class="summary-line total">
+              <span>Total Amount</span>
+              <span id="summaryTotal">₹0</span>
+            </div>
+
+            <!-- Place Order Button -->
+            <button 
+              type="button" 
+              class="place-order-btn" 
+              id="placeOrderBtn" 
+              onclick="document.getElementById('hiddenFormSubmitBtn').click()"
+            >
+              🔒 Place Order
+            </button>
+
+            <div class="secure-badge">
+              <span>🛡️</span> 100% Safe & Secure Checkout Experience
+            </div>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Order Confirmation Modal -->
+  <div class="order-confirmation-overlay" id="orderConfirmationOverlay">
+    <div class="order-confirmation-card">
+      <div class="confirmation-check-icon">✓</div>
+      <span class="order-id-pill" id="confirmOrderId">Order #TN-00000</span>
+      <h2 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); margin-bottom: 8px;">
+        Order Placed Successfully!
+      </h2>
+      <p style="color: var(--gray-600); font-size: 0.95rem; margin-bottom: 24px;">
+        Thank you for your order! Your purchase has been confirmed and is being prepared for dispatch.
+      </p>
+
+      <div class="confirmation-details-box">
+        <div class="confirmation-line">
+          <span>Customer:</span>
+          <strong id="confirmCustomerName">-</strong>
+        </div>
+        <div class="confirmation-line">
+          <span>Account:</span>
+          <strong id="confirmAccountUser">Guest Checkout</strong>
+        </div>
+        <div class="confirmation-line">
+          <span>Delivery Address:</span>
+          <strong id="confirmAddress">-</strong>
+        </div>
+        <div class="confirmation-line">
+          <span>Payment Method:</span>
+          <strong id="confirmPaymentMethod">-</strong>
+        </div>
+        <div class="confirmation-line">
+          <span>Total Paid:</span>
+          <strong id="confirmTotalPaid" style="color: var(--primary); font-size: 1.05rem;">₹0</strong>
+        </div>
+        <div class="confirmation-line">
+          <span>Estimated Delivery:</span>
+          <strong style="color: var(--accent);">3 - 5 Business Days</strong>
+        </div>
+        <div class="confirmation-line" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--gray-200);">
+          <span>Database Status:</span>
+          <span id="confirmDatabaseStatus">Checking...</span>
+        </div>
+      </div>
+
+      <a href="index.html" class="place-order-btn" style="text-decoration: none; margin-top: 0;">
+        Continue Shopping 🛍️
+      </a>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer" style="margin-top: 40px;">
+    <div class="container">
+      <div class="footer-bottom">
+        <p>© 2026 TrendNest Store. Safe & Secure Online Shopping.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Firebase Modular v13.3.0 Auth & Database -->
+  <script type="module" src="firebase-config.js"></script>
+
+  <!-- Checkout Logic Script -->
+  <script>
+    // Load cart from localStorage
+    let cart = JSON.parse(localStorage.getItem("trendnest_cart")) || [];
+
+    // Elements
+    const summaryItemsList = document.getElementById("summaryItemsList");
+    const summaryItemCount = document.getElementById("summaryItemCount");
+    const summarySubtotal = document.getElementById("summarySubtotal");
+    const summaryShipping = document.getElementById("summaryShipping");
+    const summaryTotal = document.getElementById("summaryTotal");
+    const placeOrderBtn = document.getElementById("placeOrderBtn");
+
+    // Modal elements
+    const orderConfirmationOverlay = document.getElementById("orderConfirmationOverlay");
+    const confirmOrderId = document.getElementById("confirmOrderId");
+    const confirmCustomerName = document.getElementById("confirmCustomerName");
+    const confirmAddress = document.getElementById("confirmAddress");
+    const confirmPaymentMethod = document.getElementById("confirmPaymentMethod");
+    const confirmTotalPaid = document.getElementById("confirmTotalPaid");
+
+    function formatINR(amount) {
+      return "₹" + amount.toLocaleString("en-IN");
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>'"]/g, 
+        tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+      );
+    }
+
+    // Render Order Summary
+    function renderCheckoutSummary() {
+      const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+      summaryItemCount.textContent = totalCount;
+
+      if (cart.length === 0) {
+        summaryItemsList.innerHTML = `
+          <div style="text-align: center; padding: 30px 10px; color: var(--gray-600);">
+            <div style="font-size: 2.5rem; margin-bottom: 8px;">🛒</div>
+            <p style="font-weight: 600; font-size: 0.95rem; margin-bottom: 12px;">Your cart is currently empty</p>
+            <a href="products.html" class="filter-btn active" style="display: inline-block; text-decoration: none;">
+              Browse Products
+            </a>
+          </div>
+        `;
+        summarySubtotal.textContent = "₹0";
+        summaryShipping.textContent = "₹0";
+        summaryTotal.textContent = "₹0";
+        placeOrderBtn.disabled = true;
+        return;
+      }
+
+      placeOrderBtn.disabled = false;
+
+      // Render mini item cards
+      summaryItemsList.innerHTML = cart.map(item => `
+        <div class="summary-item">
+          <img src="${item.image}" alt="${escapeHTML(item.name)}" class="summary-item-img">
+          <div class="summary-item-details">
+            <h4 class="summary-item-title">${escapeHTML(item.name)}</h4>
+            <div class="summary-item-qty">Qty: ${item.quantity} × ${formatINR(item.price)}</div>
+          </div>
+          <div class="summary-item-price">${formatINR(item.price * item.quantity)}</div>
+        </div>
+      `).join("");
+
+      // Calculate totals
+      const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      const shippingFee = subtotal >= 999 ? 0 : 99;
+      const totalAmount = subtotal + shippingFee;
+
+      summarySubtotal.textContent = formatINR(subtotal);
+      summaryShipping.innerHTML = shippingFee === 0 
+        ? `<strong style="color: var(--accent);">FREE</strong>` 
+        : formatINR(shippingFee);
+      summaryTotal.textContent = formatINR(totalAmount);
+    }
+
+    // Payment method selector highlight
+    function selectPaymentMethod(type) {
+      document.querySelectorAll(".payment-method-card").forEach(card => card.classList.remove("active"));
+      const targetCard = document.getElementById(`label-${type}`);
+      if (targetCard) targetCard.classList.add("active");
+    }
+
+    // Handle Form Submit and Save Order to Firestore "orders" Collection
+    async function handlePlaceOrder(event) {
+      event.preventDefault();
+
+      if (cart.length === 0) {
+        alert("Your cart is empty! Please add items before placing an order.");
+        return;
+      }
+
+      // Collect form values
+      const fullName = document.getElementById("fullName").value.trim();
+      const phoneNumber = document.getElementById("phoneNumber").value.trim();
+      const streetAddress = document.getElementById("streetAddress").value.trim();
+      const cityName = document.getElementById("cityName").value.trim();
+      const pincode = document.getElementById("pincode").value.trim();
+      const selectedPayment = document.querySelector('input[name="paymentMethod"]:checked').value;
+
+      // Calculate pricing
+      const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      const shippingFee = subtotal >= 999 ? 0 : 99;
+      const finalTotal = subtotal + shippingFee;
+
+      // Generate unique Order ID
+      const randomOrderId = "TN-" + Math.floor(100000 + Math.random() * 900000);
+
+      // Construct Order Document for Firestore
+      const orderData = {
+        orderId: randomOrderId,
+        customer: {
+          fullName: fullName,
+          phoneNumber: phoneNumber,
+          streetAddress: streetAddress,
+          cityName: cityName,
+          pincode: pincode
+        },
+        items: [...cart],
+        pricing: {
+          subtotal: subtotal,
+          shippingFee: shippingFee,
+          totalAmount: finalTotal
+        },
+        paymentMethod: selectedPayment,
+        orderStatus: "Confirmed",
+        orderDate: new Date().toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        })
+      };
+
+      // Button loading indicator
+      placeOrderBtn.disabled = true;
+      placeOrderBtn.innerHTML = `<span>⏳</span> Saving Order...`;
+
+      // Save order to Firestore "orders" collection
+      const result = await saveOrderToFirestore(orderData);
+
+      // Populate confirmation modal
+      confirmOrderId.textContent = "Order #" + randomOrderId;
+      confirmCustomerName.textContent = fullName + ` (${phoneNumber})`;
+      
+      const loggedUser = window.currentUser || (window.auth && window.auth.currentUser);
+      const confirmAccountUserEl = document.getElementById("confirmAccountUser");
+      if (confirmAccountUserEl) {
+        confirmAccountUserEl.textContent = loggedUser ? `${loggedUser.email} (Linked)` : "Guest Checkout";
+      }
+
+      confirmAddress.textContent = `${streetAddress}, ${cityName} - ${pincode}`;
+      confirmPaymentMethod.textContent = selectedPayment;
+      confirmTotalPaid.textContent = formatINR(finalTotal);
+
+      // Show storage location status in modal
+      const statusNote = document.getElementById("confirmDatabaseStatus");
+      if (statusNote) {
+        if (result.isCloud) {
+          statusNote.innerHTML = `<span style="color: var(--accent); font-weight: 700;">☁️ Saved to Cloud Firestore ("orders" collection)</span>`;
+        } else {
+          statusNote.innerHTML = `<span style="color: var(--primary); font-weight: 600;">📦 Saved to Local Storage (Ready to sync to Firestore)</span>`;
+        }
+      }
+
+      // Clear cart from localStorage
+      localStorage.removeItem("trendnest_cart");
+      cart = [];
+      renderCheckoutSummary();
+
+      // Reset button
+      placeOrderBtn.innerHTML = `🔒 Place Order`;
+
+      // Show confirmation modal
+      orderConfirmationOverlay.classList.add("active");
+    }
+
+    // Initialize on page load
+    renderCheckoutSummary();
+  </script>
+</body>
+</html>
