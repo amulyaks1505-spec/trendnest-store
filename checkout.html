@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://images.unsplash.com data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; base-uri 'self'; form-action 'self'; object-src 'none'">
   <title>Checkout | TrendNest Store</title>
   
   <!-- Modern Google Font -->
@@ -34,7 +36,7 @@
         <div class="nav-actions">
           <!-- Firebase Auth Profile / Login Button -->
           <div class="nav-auth-container" id="navAuthContainer">
-            <button class="auth-nav-btn" onclick="window.openAuthModal('login')">
+            <button type="button" class="auth-nav-btn">
               <span>👤</span> Login / Sign Up
             </button>
           </div>
@@ -70,11 +72,13 @@
           <div id="checkoutUserBanner" style="background-color: var(--primary-light); border: 1px solid rgba(79, 70, 229, 0.2); border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; font-size: 0.88rem; color: var(--dark);">
             <span>ℹ️</span>
             <div>
-              Checking out as <strong>Guest</strong>. <a href="#" onclick="window.openAuthModal('login'); return false;" style="color: var(--primary); text-decoration: underline; font-weight: 600;">Log in or Sign up</a> to link this order to your account.
+              Checking out as <strong>Guest</strong>. <a href="#" id="checkoutGuestLoginLink" style="color: var(--primary); text-decoration: underline; font-weight: 600;">Log in or Sign up</a> to link this order to your account.
             </div>
           </div>
 
-          <form id="checkoutForm" onsubmit="handlePlaceOrder(event)">
+          <div id="checkoutFormError" role="alert" style="display: none; background-color: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 16px; font-size: 0.9rem; font-weight: 500;"></div>
+
+          <form id="checkoutForm">
             
             <!-- Step 1: Shipping Address -->
             <div class="checkout-card">
@@ -98,6 +102,9 @@
                   id="fullName" 
                   class="form-control" 
                   placeholder="e.g. Rahul Sharma" 
+                  minlength="2"
+                  maxlength="100"
+                  autocomplete="name"
                   required
                 >
               </div>
@@ -114,6 +121,8 @@
                   placeholder="10-digit mobile number (e.g. 9876543210)" 
                   pattern="[0-9]{10}" 
                   maxlength="10"
+                  autocomplete="tel-national"
+                  inputmode="numeric"
                   required
                 >
               </div>
@@ -128,6 +137,9 @@
                   id="streetAddress" 
                   class="form-control" 
                   placeholder="e.g. Flat 302, Green Valley Apartments, MG Road" 
+                  minlength="5"
+                  maxlength="250"
+                  autocomplete="street-address"
                   required
                 >
               </div>
@@ -143,6 +155,9 @@
                     id="cityName" 
                     class="form-control" 
                     placeholder="e.g. Bengaluru" 
+                    minlength="2"
+                    maxlength="80"
+                    autocomplete="address-level2"
                     required
                   >
                 </div>
@@ -158,6 +173,8 @@
                     placeholder="e.g. 560001" 
                     pattern="[0-9]{6}" 
                     maxlength="6"
+                    autocomplete="postal-code"
+                    inputmode="numeric"
                     required
                   >
                 </div>
@@ -184,8 +201,8 @@
                     type="radio" 
                     name="paymentMethod" 
                     value="UPI (Google Pay / PhonePe / Paytm)" 
+                    data-payment-type="upi"
                     checked 
-                    onchange="selectPaymentMethod('upi')"
                   >
                   <div class="payment-method-info">
                     <div class="payment-method-title">UPI Instant Payment</div>
@@ -200,7 +217,7 @@
                     type="radio" 
                     name="paymentMethod" 
                     value="Cash on Delivery (COD)" 
-                    onchange="selectPaymentMethod('cod')"
+                    data-payment-type="cod"
                   >
                   <div class="payment-method-info">
                     <div class="payment-method-title">Cash on Delivery (COD)</div>
@@ -215,7 +232,7 @@
                     type="radio" 
                     name="paymentMethod" 
                     value="Credit / Debit Card" 
-                    onchange="selectPaymentMethod('card')"
+                    data-payment-type="card"
                   >
                   <div class="payment-method-info">
                     <div class="payment-method-title">Credit or Debit Card</div>
@@ -269,7 +286,6 @@
               type="button" 
               class="place-order-btn" 
               id="placeOrderBtn" 
-              onclick="document.getElementById('hiddenFormSubmitBtn').click()"
             >
               🔒 Place Order
             </button>
@@ -345,187 +361,8 @@
   <!-- Firebase Modular v13.3.0 Auth & Database -->
   <script type="module" src="firebase-config.js"></script>
 
-  <!-- Checkout Logic Script -->
-  <script>
-    // Load cart from localStorage
-    let cart = JSON.parse(localStorage.getItem("trendnest_cart")) || [];
-
-    // Elements
-    const summaryItemsList = document.getElementById("summaryItemsList");
-    const summaryItemCount = document.getElementById("summaryItemCount");
-    const summarySubtotal = document.getElementById("summarySubtotal");
-    const summaryShipping = document.getElementById("summaryShipping");
-    const summaryTotal = document.getElementById("summaryTotal");
-    const placeOrderBtn = document.getElementById("placeOrderBtn");
-
-    // Modal elements
-    const orderConfirmationOverlay = document.getElementById("orderConfirmationOverlay");
-    const confirmOrderId = document.getElementById("confirmOrderId");
-    const confirmCustomerName = document.getElementById("confirmCustomerName");
-    const confirmAddress = document.getElementById("confirmAddress");
-    const confirmPaymentMethod = document.getElementById("confirmPaymentMethod");
-    const confirmTotalPaid = document.getElementById("confirmTotalPaid");
-
-    function formatINR(amount) {
-      return "₹" + amount.toLocaleString("en-IN");
-    }
-
-    function escapeHTML(str) {
-      return str.replace(/[&<>'"]/g, 
-        tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
-      );
-    }
-
-    // Render Order Summary
-    function renderCheckoutSummary() {
-      const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-      summaryItemCount.textContent = totalCount;
-
-      if (cart.length === 0) {
-        summaryItemsList.innerHTML = `
-          <div style="text-align: center; padding: 30px 10px; color: var(--gray-600);">
-            <div style="font-size: 2.5rem; margin-bottom: 8px;">🛒</div>
-            <p style="font-weight: 600; font-size: 0.95rem; margin-bottom: 12px;">Your cart is currently empty</p>
-            <a href="products.html" class="filter-btn active" style="display: inline-block; text-decoration: none;">
-              Browse Products
-            </a>
-          </div>
-        `;
-        summarySubtotal.textContent = "₹0";
-        summaryShipping.textContent = "₹0";
-        summaryTotal.textContent = "₹0";
-        placeOrderBtn.disabled = true;
-        return;
-      }
-
-      placeOrderBtn.disabled = false;
-
-      // Render mini item cards
-      summaryItemsList.innerHTML = cart.map(item => `
-        <div class="summary-item">
-          <img src="${item.image}" alt="${escapeHTML(item.name)}" class="summary-item-img">
-          <div class="summary-item-details">
-            <h4 class="summary-item-title">${escapeHTML(item.name)}</h4>
-            <div class="summary-item-qty">Qty: ${item.quantity} × ${formatINR(item.price)}</div>
-          </div>
-          <div class="summary-item-price">${formatINR(item.price * item.quantity)}</div>
-        </div>
-      `).join("");
-
-      // Calculate totals
-      const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-      const shippingFee = subtotal >= 999 ? 0 : 99;
-      const totalAmount = subtotal + shippingFee;
-
-      summarySubtotal.textContent = formatINR(subtotal);
-      summaryShipping.innerHTML = shippingFee === 0 
-        ? `<strong style="color: var(--accent);">FREE</strong>` 
-        : formatINR(shippingFee);
-      summaryTotal.textContent = formatINR(totalAmount);
-    }
-
-    // Payment method selector highlight
-    function selectPaymentMethod(type) {
-      document.querySelectorAll(".payment-method-card").forEach(card => card.classList.remove("active"));
-      const targetCard = document.getElementById(`label-${type}`);
-      if (targetCard) targetCard.classList.add("active");
-    }
-
-    // Handle Form Submit and Save Order to Firestore "orders" Collection
-    async function handlePlaceOrder(event) {
-      event.preventDefault();
-
-      if (cart.length === 0) {
-        alert("Your cart is empty! Please add items before placing an order.");
-        return;
-      }
-
-      // Collect form values
-      const fullName = document.getElementById("fullName").value.trim();
-      const phoneNumber = document.getElementById("phoneNumber").value.trim();
-      const streetAddress = document.getElementById("streetAddress").value.trim();
-      const cityName = document.getElementById("cityName").value.trim();
-      const pincode = document.getElementById("pincode").value.trim();
-      const selectedPayment = document.querySelector('input[name="paymentMethod"]:checked').value;
-
-      // Calculate pricing
-      const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-      const shippingFee = subtotal >= 999 ? 0 : 99;
-      const finalTotal = subtotal + shippingFee;
-
-      // Generate unique Order ID
-      const randomOrderId = "TN-" + Math.floor(100000 + Math.random() * 900000);
-
-      // Construct Order Document for Firestore
-      const orderData = {
-        orderId: randomOrderId,
-        customer: {
-          fullName: fullName,
-          phoneNumber: phoneNumber,
-          streetAddress: streetAddress,
-          cityName: cityName,
-          pincode: pincode
-        },
-        items: [...cart],
-        pricing: {
-          subtotal: subtotal,
-          shippingFee: shippingFee,
-          totalAmount: finalTotal
-        },
-        paymentMethod: selectedPayment,
-        orderStatus: "Confirmed",
-        orderDate: new Date().toLocaleDateString("en-IN", {
-          day: "numeric",
-          month: "short",
-          year: "numeric"
-        })
-      };
-
-      // Button loading indicator
-      placeOrderBtn.disabled = true;
-      placeOrderBtn.innerHTML = `<span>⏳</span> Saving Order...`;
-
-      // Save order to Firestore "orders" collection
-      const result = await saveOrderToFirestore(orderData);
-
-      // Populate confirmation modal
-      confirmOrderId.textContent = "Order #" + randomOrderId;
-      confirmCustomerName.textContent = fullName + ` (${phoneNumber})`;
-      
-      const loggedUser = window.currentUser || (window.auth && window.auth.currentUser);
-      const confirmAccountUserEl = document.getElementById("confirmAccountUser");
-      if (confirmAccountUserEl) {
-        confirmAccountUserEl.textContent = loggedUser ? `${loggedUser.email} (Linked)` : "Guest Checkout";
-      }
-
-      confirmAddress.textContent = `${streetAddress}, ${cityName} - ${pincode}`;
-      confirmPaymentMethod.textContent = selectedPayment;
-      confirmTotalPaid.textContent = formatINR(finalTotal);
-
-      // Show storage location status in modal
-      const statusNote = document.getElementById("confirmDatabaseStatus");
-      if (statusNote) {
-        if (result.isCloud) {
-          statusNote.innerHTML = `<span style="color: var(--accent); font-weight: 700;">☁️ Saved to Cloud Firestore ("orders" collection)</span>`;
-        } else {
-          statusNote.innerHTML = `<span style="color: var(--primary); font-weight: 600;">📦 Saved to Local Storage (Ready to sync to Firestore)</span>`;
-        }
-      }
-
-      // Clear cart from localStorage
-      localStorage.removeItem("trendnest_cart");
-      cart = [];
-      renderCheckoutSummary();
-
-      // Reset button
-      placeOrderBtn.innerHTML = `🔒 Place Order`;
-
-      // Show confirmation modal
-      orderConfirmationOverlay.classList.add("active");
-    }
-
-    // Initialize on page load
-    renderCheckoutSummary();
-  </script>
+  <!-- Canonical Product Catalog & Hardened Checkout Script -->
+  <script src="products.js"></script>
+  <script src="checkout.js"></script>
 </body>
 </html>

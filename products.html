@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://images.unsplash.com data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; base-uri 'self'; form-action 'self'; object-src 'none'">
   <title>All Products | TrendNest Store</title>
   
   <!-- Modern Google Font -->
@@ -38,9 +40,11 @@
             id="searchInput" 
             class="search-input" 
             placeholder="Search products by name or category..." 
+            maxlength="100"
+            aria-label="Search products"
             autocomplete="off"
           >
-          <button id="clearSearchBtn" class="clear-search-btn" title="Clear search">✕</button>
+          <button type="button" id="clearSearchBtn" class="clear-search-btn" title="Clear search" aria-label="Clear search">✕</button>
         </div>
 
         <!-- Navigation Links & Cart Button -->
@@ -49,7 +53,7 @@
           
           <!-- Firebase Auth Profile / Login Button -->
           <div class="nav-auth-container" id="navAuthContainer">
-            <button class="auth-nav-btn" onclick="window.openAuthModal('login')">
+            <button type="button" class="auth-nav-btn">
               <span>👤</span> Login / Sign Up
             </button>
           </div>
@@ -110,7 +114,7 @@
   <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping Cart">
     <div class="cart-header">
       <h3><span>🛒</span> Your Cart (<span id="cartHeaderCount">0</span>)</h3>
-      <button class="cart-close-btn" id="closeCartBtn" title="Close cart">✕</button>
+      <button type="button" class="cart-close-btn" id="closeCartBtn" title="Close cart" aria-label="Close cart">✕</button>
     </div>
 
     <!-- Scrollable list of items in cart -->
@@ -207,7 +211,8 @@
   <!-- Firebase Modular v13.3.0 Auth & Database -->
   <script type="module" src="firebase-config.js"></script>
 
-  <!-- Products Catalog Script -->
+  <!-- Products Catalog Scripts (single source of truth) -->
+  <script src="products.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

@@ -1,17 +1,71 @@
 /* ========================================================
    TRENDNEST - SHOPPING WEBSITE BRAIN (app.js)
-   Simple, Well-Commented, and Beginner-Friendly
+   Hardened Rendering, Canonical Cart Validation & Safe Events
 ======================================================== */
 
 // --- STATE MANAGEMENT ---
-// This holds our active filters and shopping cart data
 let currentCategory = "All";
 let searchKeyword = "";
+const MAX_ITEM_QUANTITY = 99;
+const MAX_SEARCH_LENGTH = 100;
 
-// Load cart from browser's localStorage or start with an empty array
-let cart = JSON.parse(localStorage.getItem("trendnest_cart")) || [];
+// Strictly allowlist HTTPS Unsplash image URLs
+function safeImageUrl(url) {
+  try {
+    const parsed = new URL(String(url || ""));
+    if (parsed.protocol === "https:" && parsed.hostname === "images.unsplash.com") {
+      return parsed.href;
+    }
+  } catch {
+    // Fall through to empty string
+  }
+  return "";
+}
 
-// --- DOM ELEMENTS (Connecting to HTML elements) ---
+// Safely parse and reconcile cart against canonical products catalog
+// Prevents localStorage tampering (negative qty, fake prices, injected fields)
+function loadCart() {
+  try {
+    const raw = localStorage.getItem("trendnest_cart");
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+
+    const validMap = new Map();
+    for (const entry of parsed) {
+      if (!entry || typeof entry !== "object") continue;
+      const productId = Number(entry.id);
+      if (!Number.isInteger(productId)) continue;
+      const canonical = products.find((p) => p.id === productId);
+      if (!canonical) continue;
+
+      const qty = Math.min(
+        MAX_ITEM_QUANTITY,
+        Math.max(1, Math.floor(Number(entry.quantity) || 1))
+      );
+
+      if (validMap.has(productId)) {
+        const existing = validMap.get(productId);
+        existing.quantity = Math.min(MAX_ITEM_QUANTITY, existing.quantity + qty);
+      } else {
+        validMap.set(productId, {
+          id: canonical.id,
+          name: canonical.name,
+          price: canonical.price,
+          image: canonical.image,
+          quantity: qty
+        });
+      }
+    }
+    return Array.from(validMap.values());
+  } catch {
+    return [];
+  }
+}
+
+let cart = loadCart();
+
+// --- DOM ELEMENTS ---
 const productsGrid = document.getElementById("productsGrid");
 const filterTabs = document.getElementById("filterTabs");
 const searchInput = document.getElementById("searchInput");
@@ -37,128 +91,175 @@ const modalCloseBtn = document.getElementById("modalCloseBtn");
 const toastContainer = document.getElementById("toastContainer");
 
 // ========================================================
-// 1. FORMAT CURRENCY HELPER FUNCTION
-// Formats any number into Indian Rupees format (e.g., ₹1,499)
+// 1. HELPERS
 // ========================================================
 function formatINR(amount) {
-  return "₹" + amount.toLocaleString("en-IN");
+  return "₹" + Number(amount || 0).toLocaleString("en-IN");
+}
+
+function escapeHTML(str) {
+  return String(str ?? "").replace(
+    /[&<>'"]/g,
+    (tag) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[tag] || tag)
+  );
 }
 
 // ========================================================
-// 2. RENDER PRODUCTS TO THE PAGE
-// Filters the products list and creates HTML cards for each
+// 2. RENDER PRODUCTS (Safe DOM creation, no inline onclick)
 // ========================================================
 function renderProducts() {
-  const query = searchKeyword.toLowerCase().trim();
+  if (!productsGrid) return;
 
-  // Filter products based on search query and category
+  const query = searchKeyword.slice(0, MAX_SEARCH_LENGTH).toLowerCase().trim();
+
   const filtered = products.filter((item) => {
-    // Check if item matches search query by name, category, or description
     const matchesSearch =
       query === "" ||
       item.name.toLowerCase().includes(query) ||
       item.category.toLowerCase().includes(query) ||
       item.description.toLowerCase().includes(query);
 
-    // If search is active, match across all items in catalog
-    if (query !== "") {
-      return matchesSearch;
-    }
-
+    if (query !== "") return matchesSearch;
     return currentCategory === "All" || item.category.toLowerCase() === currentCategory.toLowerCase();
   });
 
-  // Update results counter
   if (resultsCount) {
     if (query !== "") {
-      resultsCount.textContent = `Showing ${filtered.length} product${filtered.length === 1 ? "" : "s"} matching "${escapeHTML(searchKeyword)}"`;
+      resultsCount.textContent = `Showing ${filtered.length} product${filtered.length === 1 ? "" : "s"} matching "${searchKeyword.slice(0, MAX_SEARCH_LENGTH)}"`;
     } else {
       resultsCount.textContent = `Showing ${filtered.length} product${filtered.length === 1 ? "" : "s"}`;
     }
   }
 
-  // If no products match, show friendly empty message
+  productsGrid.textContent = "";
+
   if (filtered.length === 0) {
-    productsGrid.innerHTML = `
-      <div class="no-results">
-        <div class="no-results-icon">🔍</div>
-        <h3>No products found</h3>
-        <p>We couldn't find any items matching "<strong>${escapeHTML(searchKeyword)}</strong>". Try checking for spelling or browse our popular categories!</p>
-      </div>
-    `;
+    const noResults = document.createElement("div");
+    noResults.className = "no-results";
+
+    const icon = document.createElement("div");
+    icon.className = "no-results-icon";
+    icon.textContent = "🔍";
+
+    const heading = document.createElement("h3");
+    heading.textContent = "No products found";
+
+    const para = document.createElement("p");
+    para.appendChild(document.createTextNode('We couldn\'t find any items matching "'));
+    const strong = document.createElement("strong");
+    strong.textContent = searchKeyword.slice(0, MAX_SEARCH_LENGTH);
+    para.appendChild(strong);
+    para.appendChild(document.createTextNode('". Try checking for spelling or browse our popular categories!'));
+
+    noResults.append(icon, heading, para);
+    productsGrid.appendChild(noResults);
     return;
   }
 
-  // Render product cards
-  productsGrid.innerHTML = filtered
-    .map((item) => {
-      // Calculate discount percentage
-      const discount = Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100);
+  const fragment = document.createDocumentFragment();
+  filtered.forEach((item) => {
+    const discount = Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100);
 
-      return `
-        <article class="product-card">
-          <div class="product-image-wrap">
-            <img src="${item.image}" alt="${escapeHTML(item.name)}" loading="lazy">
-            <span class="product-badge">${discount}% OFF</span>
-            <span class="product-category-tag">${item.category}</span>
-          </div>
+    const card = document.createElement("article");
+    card.className = "product-card";
 
-          <div class="product-body">
-            <div class="product-rating">
-              <span class="stars">★</span>
-              <strong>${item.rating}</strong>
-              <span>(${item.reviews})</span>
-            </div>
+    const imageWrap = document.createElement("div");
+    imageWrap.className = "product-image-wrap";
 
-            <h3 class="product-title">${escapeHTML(item.name)}</h3>
-            <p class="product-desc">${escapeHTML(item.description)}</p>
+    const img = document.createElement("img");
+    img.src = safeImageUrl(item.image);
+    img.alt = item.name;
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
 
-            <div class="product-footer">
-              <div class="product-pricing">
-                <span class="price-current">${formatINR(item.price)}</span>
-                <span class="price-original">${formatINR(item.originalPrice)}</span>
-              </div>
-              <button 
-                class="add-to-cart-btn" 
-                onclick="addToCart(${item.id})"
-                aria-label="Add ${escapeHTML(item.name)} to cart"
-              >
-                <span>+</span> Add to Cart
-              </button>
-            </div>
-          </div>
-        </article>
-      `;
-    })
-    .join("");
-}
+    const badge = document.createElement("span");
+    badge.className = "product-badge";
+    badge.textContent = `${discount}% OFF`;
 
-// Escape helper to prevent HTML injection in search queries
-function escapeHTML(str) {
-  return str.replace(/[&<>'"]/g, 
-    tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
-  );
+    const categoryTag = document.createElement("span");
+    categoryTag.className = "product-category-tag";
+    categoryTag.textContent = item.category;
+
+    imageWrap.append(img, badge, categoryTag);
+
+    const body = document.createElement("div");
+    body.className = "product-body";
+
+    const rating = document.createElement("div");
+    rating.className = "product-rating";
+    const stars = document.createElement("span");
+    stars.className = "stars";
+    stars.textContent = "★";
+    const ratingNum = document.createElement("strong");
+    ratingNum.textContent = String(item.rating);
+    const reviewsSpan = document.createElement("span");
+    reviewsSpan.textContent = `(${item.reviews})`;
+    rating.append(stars, ratingNum, reviewsSpan);
+
+    const title = document.createElement("h3");
+    title.className = "product-title";
+    title.textContent = item.name;
+
+    const desc = document.createElement("p");
+    desc.className = "product-desc";
+    desc.textContent = item.description;
+
+    const footer = document.createElement("div");
+    footer.className = "product-footer";
+
+    const pricing = document.createElement("div");
+    pricing.className = "product-pricing";
+    const priceCurrent = document.createElement("span");
+    priceCurrent.className = "price-current";
+    priceCurrent.textContent = formatINR(item.price);
+    const priceOriginal = document.createElement("span");
+    priceOriginal.className = "price-original";
+    priceOriginal.textContent = formatINR(item.originalPrice);
+    pricing.append(priceCurrent, priceOriginal);
+
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "add-to-cart-btn";
+    addBtn.dataset.action = "add-to-cart";
+    addBtn.dataset.productId = String(item.id);
+    addBtn.setAttribute("aria-label", `Add ${item.name} to cart`);
+    const plusSpan = document.createElement("span");
+    plusSpan.textContent = "+";
+    addBtn.append(plusSpan, document.createTextNode(" Add to Cart"));
+
+    footer.append(pricing, addBtn);
+    body.append(rating, title, desc, footer);
+    card.append(imageWrap, body);
+    fragment.appendChild(card);
+  });
+
+  productsGrid.appendChild(fragment);
 }
 
 // ========================================================
 // 3. SHOPPING CART LOGIC
 // ========================================================
 
-// Save cart to browser memory
 function saveCart() {
-  localStorage.setItem("trendnest_cart", JSON.stringify(cart));
+  try {
+    localStorage.setItem("trendnest_cart", JSON.stringify(cart));
+  } catch {
+    // Ignore storage errors
+  }
   updateCartUI();
 }
 
-// Add an item to the cart
 function addToCart(productId) {
-  const product = products.find((p) => p.id === productId);
+  const numericId = Number(productId);
+  const product = products.find((p) => p.id === numericId);
   if (!product) return;
 
-  // Check if item already exists in cart
-  const existingItem = cart.find((item) => item.id === productId);
-
+  const existingItem = cart.find((item) => item.id === numericId);
   if (existingItem) {
+    if (existingItem.quantity >= MAX_ITEM_QUANTITY) {
+      showToast(`Maximum quantity (${MAX_ITEM_QUANTITY}) reached for this item.`);
+      return;
+    }
     existingItem.quantity += 1;
   } else {
     cart.push({
@@ -173,147 +274,215 @@ function addToCart(productId) {
   saveCart();
   showToast(`Added "${product.name}" to cart! 🛍️`);
   bumpCartBadge();
-  openCart(); // Automatically open slide-out cart drawer on add to cart
+  openCart();
 }
 
-// Attach cart functions to window so inline onclick handlers always work reliably
-window.addToCart = addToCart;
-window.increaseQuantity = increaseQuantity;
-window.decreaseQuantity = decreaseQuantity;
-window.removeFromCart = removeFromCart;
-window.openCart = openCart;
-window.closeCart = closeCart;
-
-// Increase item quantity
 function increaseQuantity(productId) {
-  const item = cart.find((p) => p.id === productId);
-  if (item) {
+  const numericId = Number(productId);
+  const item = cart.find((p) => p.id === numericId);
+  if (item && item.quantity < MAX_ITEM_QUANTITY) {
     item.quantity += 1;
     saveCart();
   }
 }
 
-// Decrease item quantity (removes if reaches 0)
 function decreaseQuantity(productId) {
-  const itemIndex = cart.findIndex((p) => p.id === productId);
+  const numericId = Number(productId);
+  const itemIndex = cart.findIndex((p) => p.id === numericId);
   if (itemIndex > -1) {
     if (cart[itemIndex].quantity > 1) {
       cart[itemIndex].quantity -= 1;
     } else {
-      removeFromCart(productId);
+      removeFromCart(numericId);
       return;
     }
     saveCart();
   }
 }
 
-// Remove an item entirely from cart
 function removeFromCart(productId) {
-  const item = cart.find((p) => p.id === productId);
-  cart = cart.filter((p) => p.id !== productId);
+  const numericId = Number(productId);
+  const item = cart.find((p) => p.id === numericId);
+  cart = cart.filter((p) => p.id !== numericId);
   saveCart();
   if (item) {
     showToast(`Removed "${item.name}" from cart`);
   }
 }
 
-// Update the Cart Drawer & Badges
 function updateCartUI() {
-  // Total quantity of all items
   const totalItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  // Update header badges
-  cartCountBadge.textContent = totalItemCount;
-  cartHeaderCount.textContent = totalItemCount;
+  if (cartCountBadge) cartCountBadge.textContent = String(totalItemCount);
+  if (cartHeaderCount) cartHeaderCount.textContent = String(totalItemCount);
+  if (!cartItemsContainer) return;
 
-  // If cart is empty
+  cartItemsContainer.textContent = "";
+
   if (cart.length === 0) {
-    cartItemsContainer.innerHTML = `
-      <div class="cart-empty">
-        <div class="cart-empty-icon">🛒</div>
-        <h4>Your cart is empty</h4>
-        <p>Looks like you haven't added anything to your cart yet.</p>
-        <button class="start-shopping-btn" onclick="closeCart()">Start Shopping</button>
-      </div>
-    `;
+    const emptyDiv = document.createElement("div");
+    emptyDiv.className = "cart-empty";
 
-    cartSubtotal.textContent = "₹0";
-    cartShipping.textContent = "₹0";
-    cartTotal.textContent = "₹0";
-    checkoutBtn.disabled = true;
+    const icon = document.createElement("div");
+    icon.className = "cart-empty-icon";
+    icon.textContent = "🛒";
+
+    const h4 = document.createElement("h4");
+    h4.textContent = "Your cart is empty";
+
+    const p = document.createElement("p");
+    p.textContent = "Looks like you haven't added anything to your cart yet.";
+
+    const startBtn = document.createElement("button");
+    startBtn.type = "button";
+    startBtn.className = "start-shopping-btn";
+    startBtn.textContent = "Start Shopping";
+    startBtn.addEventListener("click", closeCart);
+
+    emptyDiv.append(icon, h4, p, startBtn);
+    cartItemsContainer.appendChild(emptyDiv);
+
+    if (cartSubtotal) cartSubtotal.textContent = "₹0";
+    if (cartShipping) cartShipping.textContent = "₹0";
+    if (cartTotal) cartTotal.textContent = "₹0";
+    if (checkoutBtn) checkoutBtn.disabled = true;
     return;
   }
 
-  // If cart has items, enable checkout button
-  checkoutBtn.disabled = false;
+  if (checkoutBtn) checkoutBtn.disabled = false;
 
-  // Render items in cart drawer
-  cartItemsContainer.innerHTML = cart
-    .map(
-      (item) => `
-      <div class="cart-item">
-        <img src="${item.image}" alt="${escapeHTML(item.name)}" class="cart-item-image">
-        
-        <div class="cart-item-details">
-          <h4 class="cart-item-title">${escapeHTML(item.name)}</h4>
-          <div class="cart-item-price">${formatINR(item.price)}</div>
-          
-          <div class="cart-quantity-controls">
-            <button class="qty-btn" onclick="decreaseQuantity(${item.id})" title="Decrease quantity">−</button>
-            <span class="qty-count">${item.quantity}</span>
-            <button class="qty-btn" onclick="increaseQuantity(${item.id})" title="Increase quantity">+</button>
-          </div>
-        </div>
+  const fragment = document.createDocumentFragment();
+  cart.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "cart-item";
 
-        <button class="cart-item-delete" onclick="removeFromCart(${item.id})" title="Remove item">
-          🗑️
-        </button>
-      </div>
-    `
-    )
-    .join("");
+    const img = document.createElement("img");
+    img.src = safeImageUrl(item.image);
+    img.alt = item.name;
+    img.className = "cart-item-image";
+    img.referrerPolicy = "no-referrer";
 
-  // Calculate pricing
+    const details = document.createElement("div");
+    details.className = "cart-item-details";
+
+    const title = document.createElement("h4");
+    title.className = "cart-item-title";
+    title.textContent = item.name;
+
+    const price = document.createElement("div");
+    price.className = "cart-item-price";
+    price.textContent = formatINR(item.price);
+
+    const qtyControls = document.createElement("div");
+    qtyControls.className = "cart-quantity-controls";
+
+    const decBtn = document.createElement("button");
+    decBtn.type = "button";
+    decBtn.className = "qty-btn";
+    decBtn.dataset.action = "decrease-qty";
+    decBtn.dataset.productId = String(item.id);
+    decBtn.title = "Decrease quantity";
+    decBtn.setAttribute("aria-label", `Decrease quantity of ${item.name}`);
+    decBtn.textContent = "−";
+
+    const qtyCount = document.createElement("span");
+    qtyCount.className = "qty-count";
+    qtyCount.textContent = String(item.quantity);
+
+    const incBtn = document.createElement("button");
+    incBtn.type = "button";
+    incBtn.className = "qty-btn";
+    incBtn.dataset.action = "increase-qty";
+    incBtn.dataset.productId = String(item.id);
+    incBtn.title = "Increase quantity";
+    incBtn.setAttribute("aria-label", `Increase quantity of ${item.name}`);
+    incBtn.textContent = "+";
+
+    qtyControls.append(decBtn, qtyCount, incBtn);
+    details.append(title, price, qtyControls);
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "cart-item-delete";
+    deleteBtn.dataset.action = "remove-item";
+    deleteBtn.dataset.productId = String(item.id);
+    deleteBtn.title = "Remove item";
+    deleteBtn.setAttribute("aria-label", `Remove ${item.name} from cart`);
+    deleteBtn.textContent = "🗑️";
+
+    row.append(img, details, deleteBtn);
+    fragment.appendChild(row);
+  });
+
+  cartItemsContainer.appendChild(fragment);
+
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const shippingFee = subtotal >= 999 ? 0 : 99;
   const grandTotal = subtotal + shippingFee;
 
-  cartSubtotal.textContent = formatINR(subtotal);
-  cartShipping.innerHTML = shippingFee === 0 
-    ? `<span style="color: var(--accent); font-weight: 700;">FREE</span>` 
-    : formatINR(shippingFee);
-  cartTotal.textContent = formatINR(grandTotal);
+  if (cartSubtotal) cartSubtotal.textContent = formatINR(subtotal);
+  if (cartShipping) {
+    cartShipping.textContent = "";
+    if (shippingFee === 0) {
+      const freeSpan = document.createElement("span");
+      freeSpan.style.cssText = "color: var(--accent); font-weight: 700;";
+      freeSpan.textContent = "FREE";
+      cartShipping.appendChild(freeSpan);
+    } else {
+      cartShipping.textContent = formatINR(shippingFee);
+    }
+  }
+  if (cartTotal) cartTotal.textContent = formatINR(grandTotal);
 }
 
-// Bouncing badge animation when an item is added
 function bumpCartBadge() {
+  if (!cartCountBadge) return;
   cartCountBadge.classList.add("bump");
-  setTimeout(() => {
-    cartCountBadge.classList.remove("bump");
-  }, 250);
+  setTimeout(() => cartCountBadge.classList.remove("bump"), 250);
 }
 
 // ========================================================
-// 4. DRAWER & MODAL CONTROLS
+// 4. DRAWER & MODAL CONTROLS + EVENT DELEGATION
 // ========================================================
 function openCart() {
-  cartOverlay.classList.add("active");
-  cartDrawer.classList.add("active");
-  document.body.style.overflow = "hidden"; // Prevent background scrolling
+  if (cartOverlay) cartOverlay.classList.add("active");
+  if (cartDrawer) cartDrawer.classList.add("active");
+  document.body.style.overflow = "hidden";
 }
 
 function closeCart() {
-  cartOverlay.classList.remove("active");
-  cartDrawer.classList.remove("active");
+  if (cartOverlay) cartOverlay.classList.remove("active");
+  if (cartDrawer) cartDrawer.classList.remove("active");
   document.body.style.overflow = "";
 }
 
-// Open / Close events
-openCartBtn.addEventListener("click", openCart);
-closeCartBtn.addEventListener("click", closeCart);
-cartOverlay.addEventListener("click", closeCart);
+function closeCheckoutModal() {
+  if (checkoutModalOverlay) checkoutModalOverlay.classList.remove("active");
+}
 
-// Close on Escape Key
+if (productsGrid) {
+  productsGrid.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-action='add-to-cart']");
+    if (btn) addToCart(btn.dataset.productId);
+  });
+}
+
+if (cartItemsContainer) {
+  cartItemsContainer.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    const id = btn.dataset.productId;
+    if (btn.dataset.action === "increase-qty") increaseQuantity(id);
+    else if (btn.dataset.action === "decrease-qty") decreaseQuantity(id);
+    else if (btn.dataset.action === "remove-item") removeFromCart(id);
+  });
+}
+
+if (openCartBtn) openCartBtn.addEventListener("click", openCart);
+if (closeCartBtn) closeCartBtn.addEventListener("click", closeCart);
+if (cartOverlay) cartOverlay.addEventListener("click", closeCart);
+if (modalCloseBtn) modalCloseBtn.addEventListener("click", closeCheckoutModal);
+
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     closeCart();
@@ -321,27 +490,29 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Navigate to Checkout Page
-checkoutBtn.addEventListener("click", () => {
-  if (cart.length === 0) return;
-  window.location.href = "checkout.html";
-});
-
-function closeCheckoutModal() {
-  checkoutModalOverlay.classList.remove("active");
+if (checkoutBtn) {
+  checkoutBtn.addEventListener("click", () => {
+    if (cart.length === 0) return;
+    window.location.href = "checkout.html";
+  });
 }
-modalCloseBtn.addEventListener("click", closeCheckoutModal);
 
 // ========================================================
 // 5. TOAST NOTIFICATIONS
 // ========================================================
 function showToast(message) {
+  if (!toastContainer) return;
   const toast = document.createElement("div");
   toast.className = "toast";
-  toast.innerHTML = `<span>⚡</span><span>${escapeHTML(message)}</span>`;
+
+  const icon = document.createElement("span");
+  icon.textContent = "⚡";
+  const text = document.createElement("span");
+  text.textContent = String(message ?? "");
+
+  toast.append(icon, text);
   toastContainer.appendChild(toast);
 
-  // Automatically fade out and remove after 3 seconds
   setTimeout(() => {
     toast.style.transition = "opacity 0.4s ease, transform 0.4s ease";
     toast.style.opacity = "0";
@@ -350,93 +521,72 @@ function showToast(message) {
   }, 2600);
 }
 
+window.showToast = showToast;
+
 // ========================================================
 // 6. FILTERING & SEARCH EVENT LISTENERS
 // ========================================================
+if (filterTabs) {
+  filterTabs.addEventListener("click", (e) => {
+    const target = e.target.closest(".filter-btn");
+    if (!target) return;
 
-// Category Filter Buttons (All, Clothing, Shoes, etc.)
-filterTabs.addEventListener("click", (e) => {
-  const target = e.target.closest(".filter-btn");
-  if (!target) return;
+    document.querySelectorAll(".filter-btn").forEach((btn) => btn.classList.remove("active"));
+    target.classList.add("active");
 
-  // Set active class
-  document.querySelectorAll(".filter-btn").forEach((btn) => btn.classList.remove("active"));
-  target.classList.add("active");
-
-  currentCategory = target.dataset.filter;
-  renderProducts();
-});
-
-// Clicking on a Category Card from the hero section
-window.filterByCategory = function (categoryName) {
-  currentCategory = categoryName;
-
-  // Sync the filter buttons
-  document.querySelectorAll(".filter-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.filter.toLowerCase() === categoryName.toLowerCase());
-  });
-
-  renderProducts();
-
-  // Smooth scroll to catalog
-  const catalog = document.getElementById("productsSection");
-  if (catalog) {
-    catalog.scrollIntoView({ behavior: "smooth" });
-  }
-};
-
-// Live Search Input (Real-time filtering as you type)
-searchInput.addEventListener("input", (e) => {
-  searchKeyword = e.target.value;
-  clearSearchBtn.style.display = searchKeyword.length > 0 ? "block" : "none";
-  renderProducts();
-});
-
-// Filter and smooth scroll on Enter key press
-searchInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    searchKeyword = searchInput.value.trim();
+    currentCategory = target.dataset.filter || "All";
     renderProducts();
+  });
+}
 
-    // Smooth scroll down to the featured products section so user sees the results
-    const targetSection = document.getElementById("productsSection") || productsGrid;
-    if (targetSection) {
-      targetSection.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-
-    // Dismiss keyboard on mobile
-    searchInput.blur();
-  }
-});
-
-// Clear Search Button
-clearSearchBtn.addEventListener("click", () => {
-  searchInput.value = "";
-  searchKeyword = "";
-  clearSearchBtn.style.display = "none";
-  renderProducts();
-  searchInput.focus();
-});
-
-// Clicking Brand Logo resets filters to All
-document.getElementById("brandLogo").addEventListener("click", (e) => {
-  e.preventDefault();
-  currentCategory = "All";
-  searchKeyword = "";
-  searchInput.value = "";
-  clearSearchBtn.style.display = "none";
-  
-  document.querySelectorAll(".filter-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.filter === "All");
+if (searchInput) {
+  searchInput.addEventListener("input", (e) => {
+    searchKeyword = e.target.value.slice(0, MAX_SEARCH_LENGTH);
+    if (clearSearchBtn) clearSearchBtn.style.display = searchKeyword.length > 0 ? "block" : "none";
+    renderProducts();
   });
 
-  renderProducts();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-});
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      searchKeyword = searchInput.value.slice(0, MAX_SEARCH_LENGTH).trim();
+      renderProducts();
 
-// ========================================================
-// 7. INITIALIZE ON LOAD
-// ========================================================
+      const targetSection = document.getElementById("productsSection") || productsGrid;
+      if (targetSection) targetSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      searchInput.blur();
+    }
+  });
+}
+
+if (clearSearchBtn) {
+  clearSearchBtn.addEventListener("click", () => {
+    if (searchInput) searchInput.value = "";
+    searchKeyword = "";
+    clearSearchBtn.style.display = "none";
+    renderProducts();
+    if (searchInput) searchInput.focus();
+  });
+}
+
+const brandLogo = document.getElementById("brandLogo");
+if (brandLogo) {
+  brandLogo.addEventListener("click", (e) => {
+    e.preventDefault();
+    currentCategory = "All";
+    searchKeyword = "";
+    if (searchInput) searchInput.value = "";
+    if (clearSearchBtn) clearSearchBtn.style.display = "none";
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.filter === "All");
+    });
+
+    renderProducts();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+}
+
+// Initialize
 renderProducts();
 updateCartUI();

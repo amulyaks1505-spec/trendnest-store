@@ -1,178 +1,85 @@
 /* ========================================================
-   TRENDNEST - PRODUCTS & CART LOGIC (script.js)
-   12 Sample Products across Electronics, Clothing, Shoes & Accessories
+   TRENDNEST - PRODUCTS CATALOG LOGIC (script.js)
+   Uses canonical products.js, hardened DOM rendering & validation
 ======================================================== */
 
-// --- 1. JSON ARRAY OF 12 SAMPLE PRODUCTS ---
-const products = [
-  // --- ELECTRONICS ---
-  {
-    id: 1,
-    name: "Wireless ANC Headphones",
-    category: "Electronics",
-    price: 3499,
-    originalPrice: 6999,
-    rating: 4.8,
-    reviews: 512,
-    description: "Active noise cancellation, 40-hour battery life, and high-fidelity bass sound.",
-    image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=700&q=80"
-  },
-  {
-    id: 2,
-    name: "Smart Fitness Watch Ultra",
-    category: "Electronics",
-    price: 2999,
-    originalPrice: 5999,
-    rating: 4.6,
-    reviews: 420,
-    description: "1.85-inch AMOLED display, heart-rate tracking, SpO2 sensor, and IP68 waterproof rating.",
-    image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=80"
-  },
-  {
-    id: 3,
-    name: "Portable Bluetooth Speaker",
-    category: "Electronics",
-    price: 1599,
-    originalPrice: 2999,
-    rating: 4.5,
-    reviews: 230,
-    description: "360-degree surround sound with 12-hour playtime and rugged splashproof casing.",
-    image: "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=700&q=80"
-  },
+const ALLOWED_CATEGORIES = ["Electronics", "Clothing", "Shoes", "Accessories"];
+const MAX_ITEM_QUANTITY = 99;
+const MAX_SEARCH_LENGTH = 100;
 
-  // --- CLOTHING ---
-  {
-    id: 4,
-    name: "Classic Denim Jacket",
-    category: "Clothing",
-    price: 1999,
-    originalPrice: 3499,
-    rating: 4.6,
-    reviews: 128,
-    description: "Premium washed cotton denim jacket with a relaxed fit and durable metal buttons.",
-    image: "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=700&q=80"
-  },
-  {
-    id: 5,
-    name: "Pure Cotton Casual Shirt",
-    category: "Clothing",
-    price: 899,
-    originalPrice: 1499,
-    rating: 4.4,
-    reviews: 95,
-    description: "Breathable slim-fit cotton shirt perfect for daily work, college, or casual outings.",
-    image: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=700&q=80"
-  },
-  {
-    id: 6,
-    name: "Oversized Minimalist Hoodie",
-    category: "Clothing",
-    price: 1499,
-    originalPrice: 2299,
-    rating: 4.8,
-    reviews: 210,
-    description: "Cozy fleece pullover hoodie with a spacious kangaroo pocket and ribbed cuffs.",
-    image: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=700&q=80"
-  },
-
-  // --- SHOES ---
-  {
-    id: 7,
-    name: "Air-Lite Running Sneakers",
-    category: "Shoes",
-    price: 2499,
-    originalPrice: 4299,
-    rating: 4.7,
-    reviews: 340,
-    description: "Ultra-lightweight shock-absorbing sole with breathable athletic mesh upper.",
-    image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=700&q=80"
-  },
-  {
-    id: 8,
-    name: "Classic White Low-Tops",
-    category: "Shoes",
-    price: 1799,
-    originalPrice: 2999,
-    rating: 4.5,
-    reviews: 184,
-    description: "Timeless streetwear sneakers that pair effortlessly with jeans, chinos, or shorts.",
-    image: "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&w=700&q=80"
-  },
-  {
-    id: 9,
-    name: "Leather Oxford Formal Shoes",
-    category: "Shoes",
-    price: 3199,
-    originalPrice: 5499,
-    rating: 4.9,
-    reviews: 88,
-    description: "Handcrafted genuine leather formal shoes with cushioned insole for all-day comfort.",
-    image: "https://images.unsplash.com/photo-1614252235316-8c857d38b5f4?auto=format&fit=crop&w=700&q=80"
-  },
-
-  // --- ACCESSORIES ---
-  {
-    id: 10,
-    name: "Polarized Aviator Sunglasses",
-    category: "Accessories",
-    price: 1199,
-    originalPrice: 2199,
-    rating: 4.4,
-    reviews: 140,
-    description: "100% UV400 protection with lightweight metal frame and glare-reduction lenses.",
-    image: "https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=700&q=80"
-  },
-  {
-    id: 11,
-    name: "Genuine Leather Bifold Wallet",
-    category: "Accessories",
-    price: 799,
-    originalPrice: 1599,
-    rating: 4.7,
-    reviews: 165,
-    description: "Slim RFID-blocking leather wallet with multiple card slots and currency compartments.",
-    image: "https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=700&q=80"
-  },
-  {
-    id: 12,
-    name: "Canvas Urban Daypack",
-    category: "Accessories",
-    price: 1899,
-    originalPrice: 3299,
-    rating: 4.6,
-    reviews: 198,
-    description: "Water-resistant commuter backpack with a dedicated padded 15.6-inch laptop sleeve.",
-    image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=700&q=80"
-  }
-];
-
-// --- 2. STATE MANAGEMENT ---
 let currentCategory = "All";
 let searchKeyword = "";
 
-// Check URL query parameters (e.g. products.html?category=Clothing or ?search=shoes)
+// Check URL query parameters safely
 const urlParams = new URLSearchParams(window.location.search);
 const categoryParam = urlParams.get("category");
 const searchParam = urlParams.get("search");
 
 if (categoryParam) {
-  // Validate against known categories
-  const matchedCat = ["Electronics", "Clothing", "Shoes", "Accessories"].find(
+  const matchedCat = ALLOWED_CATEGORIES.find(
     (c) => c.toLowerCase() === categoryParam.toLowerCase()
   );
-  if (matchedCat) {
-    currentCategory = matchedCat;
-  }
+  if (matchedCat) currentCategory = matchedCat;
 }
 
 if (searchParam) {
-  searchKeyword = searchParam.trim();
+  searchKeyword = searchParam.trim().slice(0, MAX_SEARCH_LENGTH);
 }
 
-// Load cart from browser's localStorage
-let cart = JSON.parse(localStorage.getItem("trendnest_cart")) || [];
+function safeImageUrl(url) {
+  try {
+    const parsed = new URL(String(url || ""));
+    if (parsed.protocol === "https:" && parsed.hostname === "images.unsplash.com") {
+      return parsed.href;
+    }
+  } catch {
+    // Fall through
+  }
+  return "";
+}
 
-// --- 3. DOM ELEMENTS ---
+function loadCart() {
+  try {
+    const raw = localStorage.getItem("trendnest_cart");
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+
+    const validMap = new Map();
+    for (const entry of parsed) {
+      if (!entry || typeof entry !== "object") continue;
+      const productId = Number(entry.id);
+      if (!Number.isInteger(productId)) continue;
+      const canonical = products.find((p) => p.id === productId);
+      if (!canonical) continue;
+
+      const qty = Math.min(
+        MAX_ITEM_QUANTITY,
+        Math.max(1, Math.floor(Number(entry.quantity) || 1))
+      );
+
+      if (validMap.has(productId)) {
+        const existing = validMap.get(productId);
+        existing.quantity = Math.min(MAX_ITEM_QUANTITY, existing.quantity + qty);
+      } else {
+        validMap.set(productId, {
+          id: canonical.id,
+          name: canonical.name,
+          price: canonical.price,
+          image: canonical.image,
+          quantity: qty
+        });
+      }
+    }
+    return Array.from(validMap.values());
+  } catch {
+    return [];
+  }
+}
+
+let cart = loadCart();
+
+// --- DOM ELEMENTS ---
 const productsGrid = document.getElementById("productsGrid");
 const filterTabs = document.getElementById("filterTabs");
 const searchInput = document.getElementById("searchInput");
@@ -180,7 +87,6 @@ const clearSearchBtn = document.getElementById("clearSearchBtn");
 const resultsCount = document.getElementById("resultsCount");
 const categoryHeaderTitle = document.getElementById("categoryHeaderTitle");
 
-// Cart Elements
 const openCartBtn = document.getElementById("openCartBtn");
 const closeCartBtn = document.getElementById("closeCartBtn");
 const cartOverlay = document.getElementById("cartOverlay");
@@ -193,50 +99,33 @@ const cartShipping = document.getElementById("cartShipping");
 const cartTotal = document.getElementById("cartTotal");
 const checkoutBtn = document.getElementById("checkoutBtn");
 
-// Demo Modal & Toast Elements
 const checkoutModalOverlay = document.getElementById("checkoutModalOverlay");
 const modalCloseBtn = document.getElementById("modalCloseBtn");
 const toastContainer = document.getElementById("toastContainer");
 
-// --- 4. FORMAT CURRENCY HELPER ---
 function formatINR(amount) {
-  return "₹" + amount.toLocaleString("en-IN");
+  return "₹" + Number(amount || 0).toLocaleString("en-IN");
 }
 
-function escapeHTML(str) {
-  return str.replace(/[&<>'"]/g, 
-    tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
-  );
-}
-
-// --- 5. RENDER PRODUCTS ---
 function renderProducts() {
   if (!productsGrid) return;
 
-  const query = searchKeyword.toLowerCase().trim();
+  const query = searchKeyword.slice(0, MAX_SEARCH_LENGTH).toLowerCase().trim();
 
-  // Filter products based on search keyword and selected category
   const filtered = products.filter((item) => {
-    // Check if item matches by name, category, or description
     const matchesSearch =
       query === "" ||
       item.name.toLowerCase().includes(query) ||
       item.category.toLowerCase().includes(query) ||
       item.description.toLowerCase().includes(query);
 
-    // If a search query is active, search across the entire store
-    if (query !== "") {
-      return matchesSearch;
-    }
-
-    // Otherwise, filter by selected category
+    if (query !== "") return matchesSearch;
     return currentCategory === "All" || item.category.toLowerCase() === currentCategory.toLowerCase();
   });
 
-  // Update header and count text
   if (resultsCount) {
     if (query !== "") {
-      resultsCount.textContent = `Showing ${filtered.length} product${filtered.length === 1 ? "" : "s"} matching "${escapeHTML(searchKeyword)}"`;
+      resultsCount.textContent = `Showing ${filtered.length} product${filtered.length === 1 ? "" : "s"} matching "${searchKeyword.slice(0, MAX_SEARCH_LENGTH)}"`;
     } else {
       resultsCount.textContent = `Showing ${filtered.length} product${filtered.length === 1 ? "" : "s"}`;
     }
@@ -244,90 +133,147 @@ function renderProducts() {
 
   if (categoryHeaderTitle) {
     if (query !== "") {
-      categoryHeaderTitle.textContent = `Search Results: "${escapeHTML(searchKeyword)}"`;
+      categoryHeaderTitle.textContent = `Search Results: "${searchKeyword.slice(0, MAX_SEARCH_LENGTH)}"`;
     } else {
       categoryHeaderTitle.textContent = currentCategory === "All" ? "All Products" : `${currentCategory} Collection`;
     }
   }
 
-  // Synchronize active filter tab UI
   if (filterTabs) {
     filterTabs.querySelectorAll(".filter-btn").forEach((btn) => {
       if (query !== "") {
         btn.classList.toggle("active", btn.dataset.filter === "All");
       } else {
-        btn.classList.toggle("active", btn.dataset.filter.toLowerCase() === currentCategory.toLowerCase());
+        btn.classList.toggle("active", (btn.dataset.filter || "").toLowerCase() === currentCategory.toLowerCase());
       }
     });
   }
 
-  // Handle empty search / filter state
+  productsGrid.textContent = "";
+
   if (filtered.length === 0) {
-    productsGrid.innerHTML = `
-      <div class="no-results">
-        <div class="no-results-icon">🔍</div>
-        <h3>No products found</h3>
-        <p>We couldn't find any items matching "<strong>${escapeHTML(searchKeyword)}</strong>". Try searching for "shoes", "jacket", "watch", or browse our categories.</p>
-      </div>
-    `;
+    const noResults = document.createElement("div");
+    noResults.className = "no-results";
+
+    const icon = document.createElement("div");
+    icon.className = "no-results-icon";
+    icon.textContent = "🔍";
+
+    const heading = document.createElement("h3");
+    heading.textContent = "No products found";
+
+    const para = document.createElement("p");
+    para.appendChild(document.createTextNode('We couldn\'t find any items matching "'));
+    const strong = document.createElement("strong");
+    strong.textContent = searchKeyword.slice(0, MAX_SEARCH_LENGTH);
+    para.appendChild(strong);
+    para.appendChild(document.createTextNode('". Try searching for "shoes", "jacket", "watch", or browse our categories.'));
+
+    noResults.append(icon, heading, para);
+    productsGrid.appendChild(noResults);
     return;
   }
 
-  // Render product cards with working Add to Cart button
-  productsGrid.innerHTML = filtered
-    .map((item) => {
-      const discount = Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100);
+  const fragment = document.createDocumentFragment();
+  filtered.forEach((item) => {
+    const discount = Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100);
 
-      return `
-        <article class="product-card">
-          <div class="product-image-wrap">
-            <img src="${item.image}" alt="${escapeHTML(item.name)}" loading="lazy">
-            <span class="product-badge">${discount}% OFF</span>
-            <span class="product-category-tag">${item.category}</span>
-          </div>
+    const card = document.createElement("article");
+    card.className = "product-card";
 
-          <div class="product-body">
-            <div class="product-rating">
-              <span class="stars">★</span>
-              <strong>${item.rating}</strong>
-              <span>(${item.reviews})</span>
-            </div>
+    const imageWrap = document.createElement("div");
+    imageWrap.className = "product-image-wrap";
 
-            <h3 class="product-title">${escapeHTML(item.name)}</h3>
-            <p class="product-desc">${escapeHTML(item.description)}</p>
+    const img = document.createElement("img");
+    img.src = safeImageUrl(item.image);
+    img.alt = item.name;
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
 
-            <div class="product-footer">
-              <div class="product-pricing">
-                <span class="price-current">${formatINR(item.price)}</span>
-                <span class="price-original">${formatINR(item.originalPrice)}</span>
-              </div>
-              <button 
-                class="add-to-cart-btn" 
-                onclick="addToCart(${item.id})"
-                aria-label="Add ${escapeHTML(item.name)} to cart"
-              >
-                <span>+</span> Add to Cart
-              </button>
-            </div>
-          </div>
-        </article>
-      `;
-    })
-    .join("");
+    const badge = document.createElement("span");
+    badge.className = "product-badge";
+    badge.textContent = `${discount}% OFF`;
+
+    const categoryTag = document.createElement("span");
+    categoryTag.className = "product-category-tag";
+    categoryTag.textContent = item.category;
+
+    imageWrap.append(img, badge, categoryTag);
+
+    const body = document.createElement("div");
+    body.className = "product-body";
+
+    const rating = document.createElement("div");
+    rating.className = "product-rating";
+    const stars = document.createElement("span");
+    stars.className = "stars";
+    stars.textContent = "★";
+    const ratingNum = document.createElement("strong");
+    ratingNum.textContent = String(item.rating);
+    const reviewsSpan = document.createElement("span");
+    reviewsSpan.textContent = `(${item.reviews})`;
+    rating.append(stars, ratingNum, reviewsSpan);
+
+    const title = document.createElement("h3");
+    title.className = "product-title";
+    title.textContent = item.name;
+
+    const desc = document.createElement("p");
+    desc.className = "product-desc";
+    desc.textContent = item.description;
+
+    const footer = document.createElement("div");
+    footer.className = "product-footer";
+
+    const pricing = document.createElement("div");
+    pricing.className = "product-pricing";
+    const priceCurrent = document.createElement("span");
+    priceCurrent.className = "price-current";
+    priceCurrent.textContent = formatINR(item.price);
+    const priceOriginal = document.createElement("span");
+    priceOriginal.className = "price-original";
+    priceOriginal.textContent = formatINR(item.originalPrice);
+    pricing.append(priceCurrent, priceOriginal);
+
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "add-to-cart-btn";
+    addBtn.dataset.action = "add-to-cart";
+    addBtn.dataset.productId = String(item.id);
+    addBtn.setAttribute("aria-label", `Add ${item.name} to cart`);
+    const plusSpan = document.createElement("span");
+    plusSpan.textContent = "+";
+    addBtn.append(plusSpan, document.createTextNode(" Add to Cart"));
+
+    footer.append(pricing, addBtn);
+    body.append(rating, title, desc, footer);
+    card.append(imageWrap, body);
+    fragment.appendChild(card);
+  });
+
+  productsGrid.appendChild(fragment);
 }
 
-// --- 6. SHOPPING CART LOGIC ---
 function saveCart() {
-  localStorage.setItem("trendnest_cart", JSON.stringify(cart));
+  try {
+    localStorage.setItem("trendnest_cart", JSON.stringify(cart));
+  } catch {
+    // Ignore storage errors
+  }
   updateCartUI();
 }
 
 function addToCart(productId) {
-  const product = products.find((p) => p.id === productId);
+  const numericId = Number(productId);
+  const product = products.find((p) => p.id === numericId);
   if (!product) return;
 
-  const existingItem = cart.find((item) => item.id === productId);
+  const existingItem = cart.find((item) => item.id === numericId);
   if (existingItem) {
+    if (existingItem.quantity >= MAX_ITEM_QUANTITY) {
+      showToast(`Maximum quantity (${MAX_ITEM_QUANTITY}) reached for this item.`);
+      return;
+    }
     existingItem.quantity += 1;
   } else {
     cart.push({
@@ -342,24 +288,26 @@ function addToCart(productId) {
   saveCart();
   showToast(`Added "${product.name}" to cart! 🛍️`);
   bumpCartBadge();
-  openCart(); // Automatically open slide-out drawer
+  openCart();
 }
 
 function increaseQuantity(productId) {
-  const item = cart.find((p) => p.id === productId);
-  if (item) {
+  const numericId = Number(productId);
+  const item = cart.find((p) => p.id === numericId);
+  if (item && item.quantity < MAX_ITEM_QUANTITY) {
     item.quantity += 1;
     saveCart();
   }
 }
 
 function decreaseQuantity(productId) {
-  const itemIndex = cart.findIndex((p) => p.id === productId);
+  const numericId = Number(productId);
+  const itemIndex = cart.findIndex((p) => p.id === numericId);
   if (itemIndex > -1) {
     if (cart[itemIndex].quantity > 1) {
       cart[itemIndex].quantity -= 1;
     } else {
-      removeFromCart(productId);
+      removeFromCart(numericId);
       return;
     }
     saveCart();
@@ -367,8 +315,9 @@ function decreaseQuantity(productId) {
 }
 
 function removeFromCart(productId) {
-  const item = cart.find((p) => p.id === productId);
-  cart = cart.filter((p) => p.id !== productId);
+  const numericId = Number(productId);
+  const item = cart.find((p) => p.id === numericId);
+  cart = cart.filter((p) => p.id !== numericId);
   saveCart();
   if (item) {
     showToast(`Removed "${item.name}" from cart`);
@@ -378,20 +327,34 @@ function removeFromCart(productId) {
 function updateCartUI() {
   const totalItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  if (cartCountBadge) cartCountBadge.textContent = totalItemCount;
-  if (cartHeaderCount) cartHeaderCount.textContent = totalItemCount;
-
+  if (cartCountBadge) cartCountBadge.textContent = String(totalItemCount);
+  if (cartHeaderCount) cartHeaderCount.textContent = String(totalItemCount);
   if (!cartItemsContainer) return;
 
+  cartItemsContainer.textContent = "";
+
   if (cart.length === 0) {
-    cartItemsContainer.innerHTML = `
-      <div class="cart-empty">
-        <div class="cart-empty-icon">🛒</div>
-        <h4>Your cart is empty</h4>
-        <p>Looks like you haven't added anything to your cart yet.</p>
-        <button class="start-shopping-btn" onclick="closeCart()">Start Shopping</button>
-      </div>
-    `;
+    const emptyDiv = document.createElement("div");
+    emptyDiv.className = "cart-empty";
+
+    const icon = document.createElement("div");
+    icon.className = "cart-empty-icon";
+    icon.textContent = "🛒";
+
+    const h4 = document.createElement("h4");
+    h4.textContent = "Your cart is empty";
+
+    const p = document.createElement("p");
+    p.textContent = "Looks like you haven't added anything to your cart yet.";
+
+    const startBtn = document.createElement("button");
+    startBtn.type = "button";
+    startBtn.className = "start-shopping-btn";
+    startBtn.textContent = "Start Shopping";
+    startBtn.addEventListener("click", closeCart);
+
+    emptyDiv.append(icon, h4, p, startBtn);
+    cartItemsContainer.appendChild(emptyDiv);
 
     if (cartSubtotal) cartSubtotal.textContent = "₹0";
     if (cartShipping) cartShipping.textContent = "₹0";
@@ -402,30 +365,70 @@ function updateCartUI() {
 
   if (checkoutBtn) checkoutBtn.disabled = false;
 
-  cartItemsContainer.innerHTML = cart
-    .map(
-      (item) => `
-      <div class="cart-item">
-        <img src="${item.image}" alt="${escapeHTML(item.name)}" class="cart-item-image">
-        
-        <div class="cart-item-details">
-          <h4 class="cart-item-title">${escapeHTML(item.name)}</h4>
-          <div class="cart-item-price">${formatINR(item.price)}</div>
-          
-          <div class="cart-quantity-controls">
-            <button class="qty-btn" onclick="decreaseQuantity(${item.id})" title="Decrease quantity">−</button>
-            <span class="qty-count">${item.quantity}</span>
-            <button class="qty-btn" onclick="increaseQuantity(${item.id})" title="Increase quantity">+</button>
-          </div>
-        </div>
+  const fragment = document.createDocumentFragment();
+  cart.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "cart-item";
 
-        <button class="cart-item-delete" onclick="removeFromCart(${item.id})" title="Remove item">
-          🗑️
-        </button>
-      </div>
-    `
-    )
-    .join("");
+    const img = document.createElement("img");
+    img.src = safeImageUrl(item.image);
+    img.alt = item.name;
+    img.className = "cart-item-image";
+    img.referrerPolicy = "no-referrer";
+
+    const details = document.createElement("div");
+    details.className = "cart-item-details";
+
+    const title = document.createElement("h4");
+    title.className = "cart-item-title";
+    title.textContent = item.name;
+
+    const price = document.createElement("div");
+    price.className = "cart-item-price";
+    price.textContent = formatINR(item.price);
+
+    const qtyControls = document.createElement("div");
+    qtyControls.className = "cart-quantity-controls";
+
+    const decBtn = document.createElement("button");
+    decBtn.type = "button";
+    decBtn.className = "qty-btn";
+    decBtn.dataset.action = "decrease-qty";
+    decBtn.dataset.productId = String(item.id);
+    decBtn.title = "Decrease quantity";
+    decBtn.setAttribute("aria-label", `Decrease quantity of ${item.name}`);
+    decBtn.textContent = "−";
+
+    const qtyCount = document.createElement("span");
+    qtyCount.className = "qty-count";
+    qtyCount.textContent = String(item.quantity);
+
+    const incBtn = document.createElement("button");
+    incBtn.type = "button";
+    incBtn.className = "qty-btn";
+    incBtn.dataset.action = "increase-qty";
+    incBtn.dataset.productId = String(item.id);
+    incBtn.title = "Increase quantity";
+    incBtn.setAttribute("aria-label", `Increase quantity of ${item.name}`);
+    incBtn.textContent = "+";
+
+    qtyControls.append(decBtn, qtyCount, incBtn);
+    details.append(title, price, qtyControls);
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "cart-item-delete";
+    deleteBtn.dataset.action = "remove-item";
+    deleteBtn.dataset.productId = String(item.id);
+    deleteBtn.title = "Remove item";
+    deleteBtn.setAttribute("aria-label", `Remove ${item.name} from cart`);
+    deleteBtn.textContent = "🗑️";
+
+    row.append(img, details, deleteBtn);
+    fragment.appendChild(row);
+  });
+
+  cartItemsContainer.appendChild(fragment);
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const shippingFee = subtotal >= 999 ? 0 : 99;
@@ -433,9 +436,15 @@ function updateCartUI() {
 
   if (cartSubtotal) cartSubtotal.textContent = formatINR(subtotal);
   if (cartShipping) {
-    cartShipping.innerHTML = shippingFee === 0 
-      ? `<span style="color: var(--accent); font-weight: 700;">FREE</span>` 
-      : formatINR(shippingFee);
+    cartShipping.textContent = "";
+    if (shippingFee === 0) {
+      const freeSpan = document.createElement("span");
+      freeSpan.style.cssText = "color: var(--accent); font-weight: 700;";
+      freeSpan.textContent = "FREE";
+      cartShipping.appendChild(freeSpan);
+    } else {
+      cartShipping.textContent = formatINR(shippingFee);
+    }
   }
   if (cartTotal) cartTotal.textContent = formatINR(grandTotal);
 }
@@ -443,12 +452,9 @@ function updateCartUI() {
 function bumpCartBadge() {
   if (!cartCountBadge) return;
   cartCountBadge.classList.add("bump");
-  setTimeout(() => {
-    cartCountBadge.classList.remove("bump");
-  }, 250);
+  setTimeout(() => cartCountBadge.classList.remove("bump"), 250);
 }
 
-// --- 7. DRAWER & MODAL CONTROLS ---
 function openCart() {
   if (cartOverlay) cartOverlay.classList.add("active");
   if (cartDrawer) cartDrawer.classList.add("active");
@@ -461,9 +467,32 @@ function closeCart() {
   document.body.style.overflow = "";
 }
 
+function closeCheckoutModal() {
+  if (checkoutModalOverlay) checkoutModalOverlay.classList.remove("active");
+}
+
+if (productsGrid) {
+  productsGrid.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-action='add-to-cart']");
+    if (btn) addToCart(btn.dataset.productId);
+  });
+}
+
+if (cartItemsContainer) {
+  cartItemsContainer.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    const id = btn.dataset.productId;
+    if (btn.dataset.action === "increase-qty") increaseQuantity(id);
+    else if (btn.dataset.action === "decrease-qty") decreaseQuantity(id);
+    else if (btn.dataset.action === "remove-item") removeFromCart(id);
+  });
+}
+
 if (openCartBtn) openCartBtn.addEventListener("click", openCart);
 if (closeCartBtn) closeCartBtn.addEventListener("click", closeCart);
 if (cartOverlay) cartOverlay.addEventListener("click", closeCart);
+if (modalCloseBtn) modalCloseBtn.addEventListener("click", closeCheckoutModal);
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
@@ -472,7 +501,6 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Navigate to Checkout Page
 if (checkoutBtn) {
   checkoutBtn.addEventListener("click", () => {
     if (cart.length === 0) return;
@@ -480,17 +508,17 @@ if (checkoutBtn) {
   });
 }
 
-function closeCheckoutModal() {
-  if (checkoutModalOverlay) checkoutModalOverlay.classList.remove("active");
-}
-if (modalCloseBtn) modalCloseBtn.addEventListener("click", closeCheckoutModal);
-
-// --- 8. TOAST NOTIFICATIONS ---
 function showToast(message) {
   if (!toastContainer) return;
   const toast = document.createElement("div");
   toast.className = "toast";
-  toast.innerHTML = `<span>⚡</span><span>${escapeHTML(message)}</span>`;
+
+  const icon = document.createElement("span");
+  icon.textContent = "⚡";
+  const text = document.createElement("span");
+  text.textContent = String(message ?? "");
+
+  toast.append(icon, text);
   toastContainer.appendChild(toast);
 
   setTimeout(() => {
@@ -501,7 +529,8 @@ function showToast(message) {
   }, 2600);
 }
 
-// --- 9. FILTER TABS & SEARCH ---
+window.showToast = showToast;
+
 if (filterTabs) {
   filterTabs.addEventListener("click", (e) => {
     const target = e.target.closest(".filter-btn");
@@ -510,9 +539,10 @@ if (filterTabs) {
     filterTabs.querySelectorAll(".filter-btn").forEach((btn) => btn.classList.remove("active"));
     target.classList.add("active");
 
-    currentCategory = target.dataset.filter;
-    // Update URL query param cleanly without reloading
-    const newUrl = new URL(window.location);
+    const requested = target.dataset.filter || "All";
+    currentCategory = ALLOWED_CATEGORIES.includes(requested) ? requested : "All";
+
+    const newUrl = new URL(window.location.href);
     if (currentCategory === "All") {
       newUrl.searchParams.delete("category");
     } else {
@@ -525,35 +555,27 @@ if (filterTabs) {
 }
 
 if (searchInput) {
-  // Pre-fill if loaded from URL parameter
   if (searchKeyword) {
     searchInput.value = searchKeyword;
     if (clearSearchBtn) clearSearchBtn.style.display = "block";
   }
 
-  // Real-time filtering as user types
   searchInput.addEventListener("input", (e) => {
-    searchKeyword = e.target.value;
+    searchKeyword = e.target.value.slice(0, MAX_SEARCH_LENGTH);
     if (clearSearchBtn) {
       clearSearchBtn.style.display = searchKeyword.length > 0 ? "block" : "none";
     }
     renderProducts();
   });
 
-  // Filter and smooth scroll on Enter key press
   searchInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      searchKeyword = searchInput.value.trim();
+      searchKeyword = searchInput.value.slice(0, MAX_SEARCH_LENGTH).trim();
       renderProducts();
 
-      // Smoothly scroll down to the product list so user sees results immediately
       const targetSection = document.getElementById("productsGrid") || document.querySelector(".products-section");
-      if (targetSection) {
-        targetSection.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-
-      // Dismiss keyboard on mobile
+      if (targetSection) targetSection.scrollIntoView({ behavior: "smooth", block: "start" });
       searchInput.blur();
     }
   });
@@ -561,27 +583,18 @@ if (searchInput) {
 
 if (clearSearchBtn) {
   clearSearchBtn.addEventListener("click", () => {
-    searchInput.value = "";
+    if (searchInput) searchInput.value = "";
     searchKeyword = "";
     clearSearchBtn.style.display = "none";
-    
-    // Clear search param from URL cleanly
-    const newUrl = new URL(window.location);
+
+    const newUrl = new URL(window.location.href);
     newUrl.searchParams.delete("search");
     window.history.replaceState({}, "", newUrl);
 
     renderProducts();
-    searchInput.focus();
+    if (searchInput) searchInput.focus();
   });
 }
-
-// Window global bindings for inline HTML handlers
-window.addToCart = addToCart;
-window.increaseQuantity = increaseQuantity;
-window.decreaseQuantity = decreaseQuantity;
-window.removeFromCart = removeFromCart;
-window.openCart = openCart;
-window.closeCart = closeCart;
 
 // Initialize
 renderProducts();
