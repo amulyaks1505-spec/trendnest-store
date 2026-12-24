@@ -1,0 +1,8 @@
+# TrendNest Store — Project Agent Directives
+
+## Database & Frontend Performance Directives
+- Always eliminate N+1 queries (use batching, eager loading, joins, or indexed `Map` lookups instead of repeated scans inside loops).
+- Add database indexes on frequently searched, filtered, and sorted columns (see `firestore.indexes.json`).
+- Cache rarely-changing data (with appropriate invalidation/TTL).
+- Lazy-load below-the-fold images (`loading="lazy"`).
+- Use optimistic UI updates with automatic rollback on failure.

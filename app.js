@@ -9,6 +9,20 @@ let searchKeyword = "";
 const MAX_ITEM_QUANTITY = 99;
 const MAX_SEARCH_LENGTH = 100;
 
+// Cached O(1) product lookup index & category filter cache (avoids repeated linear scans)
+const PRODUCT_BY_ID = new Map(products.map((p) => [p.id, p]));
+const CATEGORY_CACHE = new Map();
+
+function getProductsByCategory(category) {
+  const key = String(category || "All").toLowerCase();
+  if (CATEGORY_CACHE.has(key)) return CATEGORY_CACHE.get(key);
+  const result = key === "all"
+    ? products
+    : products.filter((item) => item.category.toLowerCase() === key);
+  CATEGORY_CACHE.set(key, result);
+  return result;
+}
+
 // Strictly allowlist HTTPS Unsplash image URLs
 function safeImageUrl(url) {
   try {
@@ -36,7 +50,7 @@ function loadCart() {
       if (!entry || typeof entry !== "object") continue;
       const productId = Number(entry.id);
       if (!Number.isInteger(productId)) continue;
-      const canonical = products.find((p) => p.id === productId);
+      const canonical = PRODUCT_BY_ID.get(productId);
       if (!canonical) continue;
 
       const qty = Math.min(
@@ -112,16 +126,13 @@ function renderProducts() {
 
   const query = searchKeyword.slice(0, MAX_SEARCH_LENGTH).toLowerCase().trim();
 
-  const filtered = products.filter((item) => {
-    const matchesSearch =
-      query === "" ||
+  const filtered = query === ""
+    ? getProductsByCategory(currentCategory)
+    : products.filter((item) => (
       item.name.toLowerCase().includes(query) ||
       item.category.toLowerCase().includes(query) ||
-      item.description.toLowerCase().includes(query);
-
-    if (query !== "") return matchesSearch;
-    return currentCategory === "All" || item.category.toLowerCase() === currentCategory.toLowerCase();
-  });
+      item.description.toLowerCase().includes(query)
+    ));
 
   if (resultsCount) {
     if (query !== "") {
@@ -170,6 +181,7 @@ function renderProducts() {
     img.src = safeImageUrl(item.image);
     img.alt = item.name;
     img.loading = "lazy";
+    img.decoding = "async";
     img.referrerPolicy = "no-referrer";
 
     const badge = document.createElement("span");
@@ -240,20 +252,28 @@ function renderProducts() {
 // 3. SHOPPING CART LOGIC
 // ========================================================
 
-function saveCart() {
+// Optimistic UI update with automatic rollback if persistence fails
+function saveCart(previousCart) {
+  updateCartUI();
   try {
     localStorage.setItem("trendnest_cart", JSON.stringify(cart));
+    return true;
   } catch {
-    // Ignore storage errors
+    if (Array.isArray(previousCart)) {
+      cart = previousCart;
+      updateCartUI();
+    }
+    showToast("Could not save cart changes. Reverted to previous state.");
+    return false;
   }
-  updateCartUI();
 }
 
 function addToCart(productId) {
   const numericId = Number(productId);
-  const product = products.find((p) => p.id === numericId);
+  const product = PRODUCT_BY_ID.get(numericId);
   if (!product) return;
 
+  const previousCart = cart.map((item) => ({ ...item }));
   const existingItem = cart.find((item) => item.id === numericId);
   if (existingItem) {
     if (existingItem.quantity >= MAX_ITEM_QUANTITY) {
@@ -271,18 +291,20 @@ function addToCart(productId) {
     });
   }
 
-  saveCart();
-  showToast(`Added "${product.name}" to cart! 🛍️`);
-  bumpCartBadge();
-  openCart();
+  if (saveCart(previousCart)) {
+    showToast(`Added "${product.name}" to cart! 🛍️`);
+    bumpCartBadge();
+    openCart();
+  }
 }
 
 function increaseQuantity(productId) {
   const numericId = Number(productId);
   const item = cart.find((p) => p.id === numericId);
   if (item && item.quantity < MAX_ITEM_QUANTITY) {
+    const previousCart = cart.map((entry) => ({ ...entry }));
     item.quantity += 1;
-    saveCart();
+    saveCart(previousCart);
   }
 }
 
@@ -291,21 +313,21 @@ function decreaseQuantity(productId) {
   const itemIndex = cart.findIndex((p) => p.id === numericId);
   if (itemIndex > -1) {
     if (cart[itemIndex].quantity > 1) {
+      const previousCart = cart.map((entry) => ({ ...entry }));
       cart[itemIndex].quantity -= 1;
+      saveCart(previousCart);
     } else {
       removeFromCart(numericId);
-      return;
     }
-    saveCart();
   }
 }
 
 function removeFromCart(productId) {
   const numericId = Number(productId);
   const item = cart.find((p) => p.id === numericId);
+  const previousCart = cart.map((entry) => ({ ...entry }));
   cart = cart.filter((p) => p.id !== numericId);
-  saveCart();
-  if (item) {
+  if (saveCart(previousCart) && item) {
     showToast(`Removed "${item.name}" from cart`);
   }
 }
@@ -360,6 +382,8 @@ function updateCartUI() {
     img.src = safeImageUrl(item.image);
     img.alt = item.name;
     img.className = "cart-item-image";
+    img.loading = "lazy";
+    img.decoding = "async";
     img.referrerPolicy = "no-referrer";
 
     const details = document.createElement("div");

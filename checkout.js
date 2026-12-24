@@ -6,6 +6,8 @@
 ======================================================== */
 
 const MAX_ITEM_QUANTITY = 99;
+// Cached O(1) product lookup index (avoids repeated linear scans when reconciling cart)
+const PRODUCT_BY_ID = new Map(products.map((p) => [p.id, p]));
 const ALLOWED_PAYMENT_METHODS = new Set([
   "UPI (Google Pay / PhonePe / Paytm)",
   "Cash on Delivery (COD)",
@@ -37,7 +39,7 @@ function loadVerifiedCart() {
       if (!entry || typeof entry !== "object") continue;
       const productId = Number(entry.id);
       if (!Number.isInteger(productId)) continue;
-      const canonical = products.find((p) => p.id === productId);
+      const canonical = PRODUCT_BY_ID.get(productId);
       if (!canonical) continue;
 
       const qty = Math.min(
@@ -163,6 +165,8 @@ function renderCheckoutSummary() {
     img.src = safeImageUrl(item.image);
     img.alt = item.name;
     img.className = "summary-item-img";
+    img.loading = "lazy";
+    img.decoding = "async";
     img.referrerPolicy = "no-referrer";
 
     const details = document.createElement("div");
