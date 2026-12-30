@@ -1943,3 +1943,23 @@ a {
 .product-card:hover {
   transform: perspective(800px) translateY(-4px) rotateX(1.5deg) rotateY(-1deg);
 }
+
+/* 2. Skeleton handoff */
+.product-skeleton {
+  border-radius: var(--radius-lg);
+  height: 360px;
+  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+  background-size: 200% 100%;
+  animation: skeletonWave 1.2s ease-in-out infinite;
+}
+@keyframes skeletonWave {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.product-card.card-enter {
+  animation: cardFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes cardFadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
