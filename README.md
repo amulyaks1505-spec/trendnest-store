@@ -67,6 +67,15 @@ To run this project locally on your machine:
 
 ---
 
+## 🔒 Security & Production Checklist
+
+- Deploy `firestore.rules` and `firestore.indexes.json` (`firebase deploy --only firestore:rules,firestore:indexes`).
+- Enable **Firebase App Check** and restrict the Firebase Web API key to authorized production domains in Google Cloud Console.
+- Before accepting real payments, compute totals and verify signed payment webhooks (HMAC) server-side.
+- Micro-interactions in `style.css` automatically respect `prefers-reduced-motion`.
+
+---
+
 ## 👤 Author
 
 **Amulya K S**
