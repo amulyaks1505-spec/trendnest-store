@@ -1881,3 +1881,11 @@ a {
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(79, 70, 229, 0.25);
 }
+
+/* 4. Toggle squash */
+.filter-btn:active,
+.qty-btn:active,
+.auth-tab-btn:active,
+.cart-button:active {
+  transform: scale(0.92, 0.88);
+}
