@@ -1915,3 +1915,22 @@ a {
   transform: translateY(-2px) scale(1.015);
   box-shadow: 0 10px 22px rgba(79, 70, 229, 0.28);
 }
+
+/* 7. Button to progress */
+.place-order-btn.is-loading {
+  position: relative;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.92;
+}
+.place-order-btn.is-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  animation: btnProgressShimmer 1.1s linear infinite;
+}
+@keyframes btnProgressShimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
