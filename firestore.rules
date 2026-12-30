@@ -66,8 +66,15 @@ service cloud.firestore {
                     && request.resource.data.pricing.keys().hasOnly([
                       'subtotal', 'shippingFee', 'totalAmount'
                     ])
+                    && request.resource.data.orderDate is string
+                    && request.resource.data.orderDate.size() >= 6
+                    && request.resource.data.orderDate.size() <= 40
+                    && request.resource.data.timestampISO is string
+                    && request.resource.data.timestampISO.size() >= 10
+                    && request.resource.data.timestampISO.size() <= 40
                     && request.resource.data.pricing.subtotal is number
                     && request.resource.data.pricing.subtotal > 0
+                    && request.resource.data.pricing.subtotal <= 500000
                     && request.resource.data.pricing.shippingFee in [0, 99]
                     && request.resource.data.pricing.totalAmount == (
                       request.resource.data.pricing.subtotal + request.resource.data.pricing.shippingFee
