@@ -292,6 +292,7 @@ async function handlePlaceOrder(event) {
 
   if (placeOrderBtn) {
     placeOrderBtn.disabled = true;
+    placeOrderBtn.classList.add("is-loading");
     placeOrderBtn.textContent = "⏳ Saving Order...";
   }
 
@@ -305,6 +306,7 @@ async function handlePlaceOrder(event) {
   if (!result || !result.success) {
     if (placeOrderBtn) {
       placeOrderBtn.disabled = false;
+      placeOrderBtn.classList.remove("is-loading");
       placeOrderBtn.textContent = "🔒 Place Order";
     }
     showFormError((result && result.error) || "Could not complete order. Please check your details.");
@@ -346,7 +348,10 @@ async function handlePlaceOrder(event) {
   cart = [];
   renderCheckoutSummary();
 
-  if (placeOrderBtn) placeOrderBtn.textContent = "🔒 Place Order";
+  if (placeOrderBtn) {
+    placeOrderBtn.classList.remove("is-loading");
+    placeOrderBtn.textContent = "🔒 Place Order";
+  }
   if (orderConfirmationOverlay) orderConfirmationOverlay.classList.add("active");
 }
 
