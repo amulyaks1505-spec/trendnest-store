@@ -1963,3 +1963,36 @@ a {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* 10. Liquid hearts */
+.wishlist-heart-btn {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.92);
+  color: #6b7280;
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.18s ease, background-color 0.18s ease;
+}
+.wishlist-heart-btn:hover {
+  transform: scale(1.12);
+}
+.wishlist-heart-btn.is-liked {
+  color: #e11d48;
+  background: #fff1f2;
+  animation: liquidHeartPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes liquidHeartPop {
+  0% { transform: scale(0.8); }
+  55% { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
