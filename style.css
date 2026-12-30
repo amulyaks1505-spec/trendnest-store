@@ -1934,3 +1934,12 @@ a {
   from { transform: translateX(-100%); }
   to { transform: translateX(100%); }
 }
+
+/* 8. Velocity tilt */
+.product-card {
+  will-change: transform;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+.product-card:hover {
+  transform: perspective(800px) translateY(-4px) rotateX(1.5deg) rotateY(-1deg);
+}
