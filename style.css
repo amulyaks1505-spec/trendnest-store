@@ -1859,3 +1859,14 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/* 1. Search expand */
+.search-container {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.search-container:focus-within {
+  transform: scale(1.02);
+}
+.search-input:focus {
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14);
+}
