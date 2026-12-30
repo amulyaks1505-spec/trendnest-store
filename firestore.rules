@@ -36,6 +36,7 @@ service cloud.firestore {
                     && request.resource.data.userEmail == request.auth.token.email
                     && request.resource.data.isGuestCheckout == false
                     && request.resource.data.orderStatus == 'Confirmed'
+                    && request.resource.data.createdAt == request.time
                     && request.resource.data.paymentMethod in [
                       'UPI (Google Pay / PhonePe / Paytm)',
                       'Cash on Delivery (COD)',
