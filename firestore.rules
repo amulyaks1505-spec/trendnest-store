@@ -29,6 +29,8 @@ service cloud.firestore {
                       'createdAt',
                       'timestampISO'
                     ])
+                    && request.resource.data.orderId is string
+                    && request.resource.data.orderId.matches('^TN-[A-Za-z0-9-]{8,64}$')
                     && request.resource.data.orderId == orderId
                     && request.resource.data.userId == request.auth.uid
                     && request.resource.data.userEmail == request.auth.token.email
