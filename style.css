@@ -1889,3 +1889,15 @@ a {
 .cart-button:active {
   transform: scale(0.92, 0.88);
 }
+
+/* 5. Origin-aware menu & drawer reveal */
+.auth-modal-card {
+  transform-origin: top center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+.auth-modal-overlay:not(.active) .auth-modal-card {
+  transform: scale(0.94) translateY(-12px);
+}
+.auth-modal-overlay.active .auth-modal-card {
+  transform: scale(1) translateY(0);
+}
