@@ -53,13 +53,19 @@ const SECURITY_HEADERS = {
   'Cache-Control': 'no-store, no-cache, must-revalidate, private'
 };
 
-// Lightweight in-memory sliding-window rate limiter (120 req / min per IP)
+// Lightweight in-memory sliding-window rate limiter (120 req / min per IP, capped map size)
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 120;
+const RATE_LIMIT_MAX_KEYS = 1000;
 const requestLog = new Map();
 
 function isRateLimited(ip) {
   const now = Date.now();
+  if (!requestLog.has(ip) && requestLog.size >= RATE_LIMIT_MAX_KEYS) {
+    // Evict oldest tracked key to prevent unbounded memory growth
+    const oldestKey = requestLog.keys().next().value;
+    if (oldestKey !== undefined) requestLog.delete(oldestKey);
+  }
   const timestamps = requestLog.get(ip) || [];
   const recent = timestamps.filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
   if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
