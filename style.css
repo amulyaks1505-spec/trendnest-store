@@ -1996,3 +1996,21 @@ a {
   55% { transform: scale(1.28); }
   100% { transform: scale(1); }
 }
+
+/* 9. Hold to confirm */
+.hold-confirm-btn {
+  position: relative;
+  overflow: hidden;
+}
+.hold-confirm-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.22);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.6s linear;
+}
+.hold-confirm-btn.is-holding::before {
+  transform: scaleX(1);
+}
