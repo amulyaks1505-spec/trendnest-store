@@ -79,6 +79,51 @@ function loadCart() {
 
 let cart = loadCart();
 
+// Optimistic wishlist state (safe localStorage persistence with rollback)
+function loadWishlist() {
+  try {
+    const raw = localStorage.getItem("trendnest_wishlist");
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.map(Number).filter((id) => PRODUCT_BY_ID.has(id)));
+  } catch {
+    return new Set();
+  }
+}
+
+let wishlist = loadWishlist();
+
+function toggleWishlist(productId, btnEl) {
+  const numericId = Number(productId);
+  const product = PRODUCT_BY_ID.get(numericId);
+  if (!product) return;
+
+  const wasLiked = wishlist.has(numericId);
+  if (wasLiked) wishlist.delete(numericId);
+  else wishlist.add(numericId);
+
+  const applyVisual = (isLiked) => {
+    if (!btnEl) return;
+    btnEl.classList.toggle("is-liked", isLiked);
+    btnEl.setAttribute("aria-pressed", String(isLiked));
+    btnEl.setAttribute("aria-label", `${isLiked ? "Remove" : "Save"} ${product.name} ${isLiked ? "from" : "to"} wishlist`);
+    btnEl.textContent = isLiked ? "♥" : "♡";
+  };
+
+  applyVisual(!wasLiked);
+  try {
+    localStorage.setItem("trendnest_wishlist", JSON.stringify(Array.from(wishlist)));
+    showToast(!wasLiked ? `Saved "${product.name}" to wishlist` : `Removed "${product.name}" from wishlist`);
+  } catch {
+    // Rollback on failure
+    if (wasLiked) wishlist.add(numericId);
+    else wishlist.delete(numericId);
+    applyVisual(wasLiked);
+    showToast("Could not update wishlist. Reverted.");
+  }
+}
+
 // --- DOM ELEMENTS ---
 const productsGrid = document.getElementById("productsGrid");
 const filterTabs = document.getElementById("filterTabs");
@@ -172,7 +217,7 @@ function renderProducts() {
     const discount = Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100);
 
     const card = document.createElement("article");
-    card.className = "product-card";
+    card.className = "product-card card-enter";
 
     const imageWrap = document.createElement("div");
     imageWrap.className = "product-image-wrap";
@@ -193,6 +238,18 @@ function renderProducts() {
     categoryTag.textContent = item.category;
 
     imageWrap.append(img, badge, categoryTag);
+
+    const heartBtn = document.createElement("button");
+    heartBtn.type = "button";
+    heartBtn.className = "wishlist-heart-btn";
+    heartBtn.dataset.action = "toggle-wishlist";
+    heartBtn.dataset.productId = String(item.id);
+    const liked = wishlist.has(item.id);
+    if (liked) heartBtn.classList.add("is-liked");
+    heartBtn.setAttribute("aria-pressed", String(liked));
+    heartBtn.setAttribute("aria-label", `${liked ? "Remove" : "Save"} ${item.name} ${liked ? "from" : "to"} wishlist`);
+    heartBtn.textContent = liked ? "♥" : "♡";
+    imageWrap.appendChild(heartBtn);
 
     const body = document.createElement("div");
     body.className = "product-body";
@@ -486,8 +543,22 @@ function closeCheckoutModal() {
 
 if (productsGrid) {
   productsGrid.addEventListener("click", (e) => {
+    const heartBtn = e.target.closest("[data-action='toggle-wishlist']");
+    if (heartBtn) {
+      toggleWishlist(heartBtn.dataset.productId, heartBtn);
+      return;
+    }
     const btn = e.target.closest("[data-action='add-to-cart']");
-    if (btn) addToCart(btn.dataset.productId);
+    if (btn) {
+      addToCart(btn.dataset.productId);
+      const originalText = btn.textContent;
+      btn.classList.add("is-added");
+      btn.textContent = "✓ Added";
+      setTimeout(() => {
+        btn.classList.remove("is-added");
+        btn.textContent = originalText;
+      }, 1100);
+    }
   });
 }
 
@@ -609,6 +680,14 @@ if (brandLogo) {
     renderProducts();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
+}
+
+// Subtle shrinking header shadow on scroll (passive listener)
+const siteHeader = document.querySelector(".site-header");
+if (siteHeader) {
+  window.addEventListener("scroll", () => {
+    siteHeader.classList.toggle("is-scrolled", window.scrollY > 24);
+  }, { passive: true });
 }
 
 // Initialize

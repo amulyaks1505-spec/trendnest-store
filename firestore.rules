@@ -29,11 +29,14 @@ service cloud.firestore {
                       'createdAt',
                       'timestampISO'
                     ])
+                    && request.resource.data.orderId is string
+                    && request.resource.data.orderId.matches('^TN-[A-Za-z0-9-]{8,64}$')
                     && request.resource.data.orderId == orderId
                     && request.resource.data.userId == request.auth.uid
                     && request.resource.data.userEmail == request.auth.token.email
                     && request.resource.data.isGuestCheckout == false
                     && request.resource.data.orderStatus == 'Confirmed'
+                    && request.resource.data.createdAt == request.time
                     && request.resource.data.paymentMethod in [
                       'UPI (Google Pay / PhonePe / Paytm)',
                       'Cash on Delivery (COD)',
@@ -63,8 +66,15 @@ service cloud.firestore {
                     && request.resource.data.pricing.keys().hasOnly([
                       'subtotal', 'shippingFee', 'totalAmount'
                     ])
+                    && request.resource.data.orderDate is string
+                    && request.resource.data.orderDate.size() >= 6
+                    && request.resource.data.orderDate.size() <= 40
+                    && request.resource.data.timestampISO is string
+                    && request.resource.data.timestampISO.size() >= 10
+                    && request.resource.data.timestampISO.size() <= 40
                     && request.resource.data.pricing.subtotal is number
                     && request.resource.data.pricing.subtotal > 0
+                    && request.resource.data.pricing.subtotal <= 500000
                     && request.resource.data.pricing.shippingFee in [0, 99]
                     && request.resource.data.pricing.totalAmount == (
                       request.resource.data.pricing.subtotal + request.resource.data.pricing.shippingFee
