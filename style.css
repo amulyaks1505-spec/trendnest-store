@@ -2024,3 +2024,18 @@ a {
   transform: scale(1.03);
   box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
 }
+
+/* 12. Shrinking headline */
+.site-header {
+  transition: box-shadow 0.25s ease, backdrop-filter 0.25s ease;
+}
+.site-header.is-scrolled {
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+}
+.site-header.is-scrolled .brand-logo {
+  transform: scale(0.94);
+  transform-origin: left center;
+}
+.brand-logo {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
