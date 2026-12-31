@@ -2014,3 +2014,13 @@ a {
 .hold-confirm-btn.is-holding::before {
   transform: scaleX(1);
 }
+
+/* 11. Growing card */
+.category-card {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+}
+.category-card:hover,
+.category-card:focus-visible {
+  transform: scale(1.03);
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
+}
