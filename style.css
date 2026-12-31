@@ -2081,3 +2081,13 @@ a {
 .product-card:hover .product-image-wrap img {
   transform: scale(1.06);
 }
+
+/* 16. Soft shake */
+@keyframes softShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+.is-shake {
+  animation: softShake 0.36s ease;
+}
