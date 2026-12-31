@@ -2091,3 +2091,11 @@ a {
 .is-shake {
   animation: softShake 0.36s ease;
 }
+
+/* 17. Tab glide */
+.auth-tab-btn {
+  transition: color 0.2s ease, background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease;
+}
+.auth-tab-btn.active {
+  transform: translateY(-1px);
+}
