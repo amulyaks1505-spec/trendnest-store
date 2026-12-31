@@ -110,6 +110,9 @@ function showFormError(message) {
   if (!checkoutFormError) return;
   checkoutFormError.textContent = message;
   checkoutFormError.style.display = "block";
+  checkoutFormError.classList.remove("is-shake");
+  void checkoutFormError.offsetWidth;
+  checkoutFormError.classList.add("is-shake");
   checkoutFormError.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
