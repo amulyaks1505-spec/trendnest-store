@@ -2099,3 +2099,9 @@ a {
 .auth-tab-btn.active {
   transform: translateY(-1px);
 }
+
+/* 18. Grey shapes */
+.grey-shape {
+  background-color: #e5e7eb;
+  border-radius: var(--radius-sm);
+}
