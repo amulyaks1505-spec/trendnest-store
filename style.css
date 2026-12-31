@@ -2064,3 +2064,10 @@ a {
 .nav-actions a:focus-visible::after {
   transform: scaleX(1);
 }
+
+/* 14. Button to tick */
+.add-to-cart-btn.is-added {
+  background-color: #10b981;
+  color: #ffffff;
+  transform: scale(1.03);
+}
