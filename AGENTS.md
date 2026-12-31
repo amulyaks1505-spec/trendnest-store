@@ -19,3 +19,13 @@ Whenever building or polishing frontend UIs, consider applying smooth, accessibl
 8. Velocity tilt
 9. Hold to confirm
 10. Liquid hearts
+11. Growing card
+12. Shrinking headline
+13. Drawn underline
+14. Button to tick
+15. Gallery stretch
+16. Soft shake
+17. Tab glide
+18. Grey shapes
+19. Page slide
+20. Curtain
