@@ -2115,3 +2115,12 @@ a {
 .checkout-section {
   animation: pageSlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* 20. Curtain */
+@keyframes curtainReveal {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.announcement-bar {
+  animation: curtainReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
