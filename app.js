@@ -549,7 +549,16 @@ if (productsGrid) {
       return;
     }
     const btn = e.target.closest("[data-action='add-to-cart']");
-    if (btn) addToCart(btn.dataset.productId);
+    if (btn) {
+      addToCart(btn.dataset.productId);
+      const originalText = btn.textContent;
+      btn.classList.add("is-added");
+      btn.textContent = "✓ Added";
+      setTimeout(() => {
+        btn.classList.remove("is-added");
+        btn.textContent = originalText;
+      }, 1100);
+    }
   });
 }
 
@@ -671,6 +680,14 @@ if (brandLogo) {
     renderProducts();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
+}
+
+// Subtle shrinking header shadow on scroll (passive listener)
+const siteHeader = document.querySelector(".site-header");
+if (siteHeader) {
+  window.addEventListener("scroll", () => {
+    siteHeader.classList.toggle("is-scrolled", window.scrollY > 24);
+  }, { passive: true });
 }
 
 // Initialize
